@@ -138,7 +138,7 @@ const hubState = {
   ultimoComando: '',
   ultimaRespostaIA: conversaInicial.mensagens[0].texto,
   origemUltimaDecisao: 'sistema',
-  modeloGeminiAtivo: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  modeloGeminiAtivo: process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
   climaCache: {
     dados: null,
     atualizadoEmMs: 0
@@ -523,6 +523,50 @@ async function controlarSpotify(acao) {
   }
 }
 
+// Busca real de vídeos no YouTube (usa YOUTUBE_API_KEY se houver; caso contrário extrai direto os videoIds reais da busca do YouTube para abrir o player na hora!)
+async function extrairVideosYouTubeSemChave(query) {
+  const url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&hl=pt-BR';
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { try { ctrl.abort(); } catch (_) {} }, 4200);
+  let html = '';
+  try {
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept-Language': 'pt-BR,pt;q=0.9'
+      }
+    });
+    html = await resp.text();
+  } finally {
+    clearTimeout(timer);
+  }
+  const re = /"videoRenderer":\{"videoId":"([a-zA-Z0-9_-]{11})/g;
+  const encontrados = [];
+  const vistos = {};
+  let m;
+  while ((m = re.exec(html)) !== null && encontrados.length < 4) {
+    const vid = m[1];
+    if (vistos[vid]) continue;
+    vistos[vid] = true;
+    // Extrai o título próximo ao videoId sem backtracking pesado de regex!
+    const fatia = html.slice(m.index, m.index + 900);
+    const tMatch = fatia.match(/"title":\{"runs":\[\{"text":"([^"]+)"\}/);
+    const tituloDecodificado = tMatch
+      ? tMatch[1].replace(/\\u0026/g, '&').replace(/\\"/g, '"')
+      : ('Vídeo: ' + query);
+    encontrados.push({
+      videoId: vid,
+      titulo: tituloDecodificado,
+      canal: 'YouTube',
+      thumbnail: 'https://i.ytimg.com/vi/' + vid + '/mqdefault.jpg',
+      urlNavegador: 'https://m.youtube.com/watch?v=' + vid + '&app=m&persist_app=1',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/' + vid + '?playsinline=1&autoplay=1&rel=0&enablejsapi=1'
+    });
+  }
+  return encontrados;
+}
+
 async function buscarYouTube(termo, dicaIA) {
   const query = (termo || '').trim();
   const key = (process.env.YOUTUBE_API_KEY || '').trim();
@@ -532,67 +576,69 @@ async function buscarYouTube(termo, dicaIA) {
 
   if (!query) return { ok: false, mensagem: 'Informe o que buscar no YouTube.' };
 
-  if (!key) {
-    const urlBuscaMobile = 'https://m.youtube.com/results?persist_app=1&app=m&search_query=' + encodeURIComponent(query);
-    hubState.youtube = {
-      termo: query,
-      dicaIA: dicaFinal,
-      resultados: [
-        {
-          videoId: '',
-          titulo: 'Abrir resultados de "' + query + '" no YouTube Web',
-          canal: 'Link leve para navegador do iPad (sem exigir app)',
-          thumbnail: '',
-          urlNavegador: urlBuscaMobile,
-          embedUrl: ''
-        }
-      ],
-      atualizadoEmMs: Date.now()
-    };
-    return { ok: true, semApiKey: true, youtube: hubState.youtube, mensagem: 'Busca por "' + query + '" pronta na aba YouTube!' };
-  }
+  // 1. Se YOUTUBE_API_KEY estiver configurada, usa a API oficial v3
+  if (key) {
+    try {
+      const endpoint =
+        'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=4&safeSearch=moderate&relevanceLanguage=pt&q=' +
+        encodeURIComponent(query) + '&key=' + encodeURIComponent(key);
 
-  try {
-    const endpoint =
-      'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=4&safeSearch=moderate&relevanceLanguage=pt&q=' +
-      encodeURIComponent(query) + '&key=' + encodeURIComponent(key);
+      const resp = await fetch(endpoint);
+      const data = await resp.json();
+      if (!resp.ok || !data.items) {
+        throw new Error((data && data.error && data.error.message) || ('HTTP ' + resp.status));
+      }
 
-    const resp = await fetch(endpoint);
-    const data = await resp.json();
-    if (!resp.ok || !data.items) {
-      throw new Error((data && data.error && data.error.message) || ('HTTP ' + resp.status));
+      const resultados = data.items.map(function (item) {
+        const vid = item.id && item.id.videoId ? item.id.videoId : '';
+        const snip = item.snippet || {};
+        const thumb =
+          (snip.thumbnails && snip.thumbnails.medium && snip.thumbnails.medium.url) ||
+          (snip.thumbnails && snip.thumbnails.default && snip.thumbnails.default.url) || '';
+        return {
+          videoId: vid,
+          titulo: snip.title || 'Vídeo do YouTube',
+          canal: snip.channelTitle || 'YouTube',
+          thumbnail: thumb,
+          urlNavegador: vid
+            ? 'https://m.youtube.com/watch?v=' + vid + '&app=m&persist_app=1'
+            : 'https://m.youtube.com/results?app=m&persist_app=1&search_query=' + encodeURIComponent(query),
+          embedUrl: vid ? 'https://www.youtube-nocookie.com/embed/' + vid + '?playsinline=1&autoplay=1&rel=0&enablejsapi=1' : ''
+        };
+      });
+
+      hubState.youtube = { termo: query, dicaIA: dicaFinal, resultados: resultados, atualizadoEmMs: Date.now() };
+      return { ok: true, semApiKey: false, youtube: hubState.youtube, mensagem: 'Reproduzindo "' + (resultados[0] ? resultados[0].titulo : query) + '" na tela!' };
+    } catch (errApi) {
+      console.warn('[YouTube API] Falha, tentando busca direta sem chave:', errApi.message);
     }
-
-    const resultados = data.items.map(function (item) {
-      const vid = item.id && item.id.videoId ? item.id.videoId : '';
-      const snip = item.snippet || {};
-      const thumb =
-        (snip.thumbnails && snip.thumbnails.medium && snip.thumbnails.medium.url) ||
-        (snip.thumbnails && snip.thumbnails.default && snip.thumbnails.default.url) || '';
-      return {
-        videoId: vid,
-        titulo: snip.title || 'Vídeo do YouTube',
-        canal: snip.channelTitle || '',
-        thumbnail: thumb,
-        urlNavegador: vid
-          ? 'https://m.youtube.com/watch?v=' + vid + '&app=m&persist_app=1'
-          : 'https://m.youtube.com/results?app=m&persist_app=1&search_query=' + encodeURIComponent(query),
-        embedUrl: vid ? 'https://www.youtube-nocookie.com/embed/' + vid + '?playsinline=1&rel=0&enablejsapi=1' : ''
-      };
-    });
-
-    hubState.youtube = { termo: query, dicaIA: dicaFinal, resultados: resultados, atualizadoEmMs: Date.now() };
-    return { ok: true, semApiKey: false, youtube: hubState.youtube, mensagem: 'Encontrei ' + resultados.length + ' vídeos sobre "' + query + '"!' };
-  } catch (err) {
-    const urlFallback = 'https://m.youtube.com/results?persist_app=1&app=m&search_query=' + encodeURIComponent(query);
-    hubState.youtube = {
-      termo: query,
-      dicaIA: dicaFinal,
-      resultados: [{ videoId: '', titulo: 'Abrir "' + query + '" no YouTube Web', canal: 'Fallback', thumbnail: '', urlNavegador: urlFallback, embedUrl: '' }],
-      atualizadoEmMs: Date.now()
-    };
-    return { ok: true, semApiKey: true, youtube: hubState.youtube, mensagem: 'Link direto preparado para "' + query + '".' };
   }
+
+  // 2. Busca direta automática sem precisar de YOUTUBE_API_KEY (retorna videoId real para dar Play direto na Dashboard!)
+  try {
+    const diretos = await extrairVideosYouTubeSemChave(query);
+    if (diretos.length > 0) {
+      hubState.youtube = { termo: query, dicaIA: dicaFinal, resultados: diretos, atualizadoEmMs: Date.now() };
+      return {
+        ok: true,
+        semApiKey: false,
+        youtube: hubState.youtube,
+        mensagem: 'Reproduzindo "' + diretos[0].titulo + '" direto na sua tela!'
+      };
+    }
+  } catch (errDireto) {
+    console.warn('[YouTube Direto] Erro:', errDireto.message);
+  }
+
+  // 3. Último fallback caso sem internet
+  const urlFallback = 'https://m.youtube.com/results?persist_app=1&app=m&search_query=' + encodeURIComponent(query);
+  hubState.youtube = {
+    termo: query,
+    dicaIA: dicaFinal,
+    resultados: [{ videoId: '', titulo: 'Abrir "' + query + '" no YouTube Web', canal: 'Link externo', thumbnail: '', urlNavegador: urlFallback, embedUrl: '' }],
+    atualizadoEmMs: Date.now()
+  };
+  return { ok: true, semApiKey: true, youtube: hubState.youtube, mensagem: 'Link preparado para "' + query + '".' };
 }
 
 // ============================================================================
@@ -603,11 +649,12 @@ const geminiResponseSchema = {
   properties: {
     intencao: {
       type: Type.STRING,
-      description: 'CRIAR_TIMERS, PARAR_TIMERS, RADIO, SPOTIFY, YOUTUBE, LISTA_COMPRAS ou RESPOSTA_DIRETA'
+      enum: ['CRIAR_TIMERS', 'PARAR_TIMERS', 'RADIO', 'SPOTIFY', 'YOUTUBE', 'LISTA_COMPRAS', 'RESPOSTA_DIRETA'],
+      description: 'Intenção exata a executar IMEDIATAMENTE no sistema.'
     },
     respostaFala: {
       type: Type.STRING,
-      description: 'Resposta clara, prática e amigável formatada para leitura rápida na cozinha.'
+      description: 'Confirmação curta da execução ou resposta gastronômica clara e objetiva.'
     },
     sugestoesContinuacao: {
       type: Type.ARRAY,
@@ -627,21 +674,21 @@ const geminiResponseSchema = {
     timerAlvo: {
       type: Type.OBJECT,
       properties: {
-        modo: { type: Type.STRING },
+        modo: { type: Type.STRING, enum: ['silenciar', 'remover'] },
         nomeOuTodos: { type: Type.STRING }
       }
     },
     radioComando: {
       type: Type.OBJECT,
       properties: {
-        acao: { type: Type.STRING },
+        acao: { type: Type.STRING, enum: ['sintonizar', 'proxima', 'anterior', 'desligar'] },
         alvo: { type: Type.STRING }
       }
     },
     spotifyComando: {
       type: Type.OBJECT,
       properties: {
-        acao: { type: Type.STRING }
+        acao: { type: Type.STRING, enum: ['tocar', 'pausar', 'proxima', 'anterior'] }
       }
     },
     youtubeBusca: {
@@ -653,9 +700,8 @@ const geminiResponseSchema = {
     },
     listaComprasComando: {
       type: Type.OBJECT,
-      description: 'Preencher quando intencao = LISTA_COMPRAS (ex: anotar ingredientes ou itens que acabaram na cozinha).',
       properties: {
-        acao: { type: Type.STRING, description: 'adicionar ou limpar_concluidos' },
+        acao: { type: Type.STRING, enum: ['adicionar', 'limpar_concluidos'] },
         itens: { type: Type.ARRAY, items: { type: Type.STRING } }
       }
     }
@@ -695,67 +741,66 @@ async function interpretarComGemini(fraseUsuario) {
       }).join('\n');
 
   const systemInstruction = [
-    'Você é "' + hubState.nomeIA + '", chef consultora e cérebro de um Smart Kitchen Hub localizado em Recife, Pernambuco.',
-    'Você lembra do histórico da conversa atual.',
-    'Estado em tempo real:',
-    '- Timers ativos: ' + resumoTimers,
+    'Você é "' + hubState.nomeIA + '", assistente executiva de voz e chef consultora de um Smart Kitchen Hub em Recife, PE.',
+    'REGRA DE OURO: Quando o usuário pedir uma ação (tocar rádio, criar timer, parar alarme, buscar/exibir vídeo no YouTube, anotar na lista, controlar Spotify), SEMPRE preencha os campos estruturados da intenção para o sistema EXECUTAR SOZINHO NA HORA (nunca diga apenas como fazer).',
+    'Exemplos obrigatórios:',
+    '- "bota um timer de 5 min pro café" -> intencao="CRIAR_TIMERS", timersParaCriar=[{nome:"Café", duracaoSegundos:300}]',
+    '- "toca rádio olinda" / "liga a rádio" / "põe na 94.3" -> intencao="RADIO", radioComando={acao:"sintonizar", alvo:"Olinda"} (ou alvo="" se pediu apenas ligar rádio)',
+    '- "mostra um vídeo de bolo de rolo" / "põe no youtube como cortar cebola" -> intencao="YOUTUBE", youtubeBusca={termoBusca:"receita bolo de rolo pernambucano", dicaPraticaIA:"..."}',
+    '- "anota leite e ovos na lista" -> intencao="LISTA_COMPRAS", listaComprasComando={acao:"adicionar", itens:["Leite","Ovos"]}',
+    '',
+    'Estado atual do Hub:',
+    '- Timers rodando: ' + resumoTimers,
     '- Rádio atual: ' + statusRadio,
-    '- Rádios disponíveis: ' + resumoRadios,
-    '- Lista de Compras da Cozinha: ' + resumoCompras,
+    '- Estações do catálogo: ' + resumoRadios,
+    '- Lista de Compras: ' + resumoCompras,
     '',
-    'Histórico recente desta conversa:',
-    historicoTexto,
-    '',
-    'Regras de intenção:',
-    '1. CRIAR_TIMERS: extraia 1 ou mais timers convertendo horas, minutos e segundos para duracaoSegundos.',
-    '2. PARAR_TIMERS: silenciar alarmes disparados ou remover timer.',
-    '3. RADIO: sintonizar por nome ou frequência (ex: "Nova Brasil Recife", "94.3", "Rádio Olinda", "105.3", "Clube FM 99.1"), proxima, anterior ou desligar.',
-    '4. SPOTIFY: tocar, pausar, proxima ou anterior.',
-    '5. YOUTUBE: buscar vídeo sob demanda preenchendo termoBusca e dicaPraticaIA.',
-    '6. LISTA_COMPRAS: se o usuário pedir para anotar/adicionar itens ou os ingredientes da receita atual na lista de compras/mercado, extraia cada ingrediente limpo em listaComprasComando.itens.',
-    '7. RESPOSTA_DIRETA: receitas, substituições, conversões e dicas culinárias formatadas para leitura rápida na bancada, gerando 2 ou 3 sugestoesContinuacao úteis (como iniciar o timer da receita ou adicionar os ingredientes na Lista de Compras!).'
+    'Histórico recente da conversa:',
+    historicoTexto
   ].join('\n');
 
-  const modelosTentativa = [process.env.GEMINI_MODEL || 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash-preview'];
-  let response = null;
+  // Chamada enxuta a 1 modelo por vez com thinkingBudget:0 (preserva 100% da cota RPM da chave Gemini!) + failover rápido se 503/429
+  const filaModelos = [
+    process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
+    'gemini-4-hydrogen',
+    'gemini-flash-latest'
+  ];
   let ultimoErro = null;
 
-  for (let i = 0; i < modelosTentativa.length; i++) {
-    const mod = modelosTentativa[i];
-    if (i > 0 && mod === modelosTentativa[0]) continue;
+  for (let i = 0; i < filaModelos.length; i++) {
+    const mod = filaModelos[i];
+    if (i > 0 && mod === filaModelos[0]) continue;
     try {
-      response = await geminiClient.models.generateContent({
-        model: mod,
-        contents: fraseUsuario,
-        config: {
-          systemInstruction: systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: geminiResponseSchema,
-          temperature: 0.35
-        }
-      });
-      hubState.modeloGeminiAtivo = mod;
-      break;
-    } catch (errMod) {
-      ultimoErro = errMod;
-      const msg = (errMod && errMod.message) ? errMod.message : '';
-      if (
-        msg.indexOf('404') !== -1 ||
-        msg.indexOf('503') !== -1 ||
-        msg.indexOf('UNAVAILABLE') !== -1 ||
-        msg.indexOf('no longer available') !== -1 ||
-        msg.indexOf('NOT_FOUND') !== -1
-      ) {
-        continue;
+      const cfg = {
+        systemInstruction: systemInstruction,
+        responseMimeType: 'application/json',
+        responseSchema: geminiResponseSchema,
+        temperature: 0.25
+      };
+      if (mod.indexOf('gemini-3') === 0 || mod.indexOf('gemini-flash') === 0) {
+        cfg.thinkingConfig = { thinkingBudget: 0 };
       }
-      throw errMod;
+
+      const res = await Promise.race([
+        geminiClient.models.generateContent({
+          model: mod,
+          contents: fraseUsuario,
+          config: cfg
+        }),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('TIMEOUT_CURTO')); }, 7000);
+        })
+      ]);
+
+      if (res && res.text) {
+        hubState.modeloGeminiAtivo = mod;
+        return JSON.parse(res.text);
+      }
+    } catch (err) {
+      ultimoErro = err;
     }
   }
-
-  if (!response && ultimoErro) throw ultimoErro;
-  const textoJson = response && response.text ? response.text : '';
-  if (!textoJson) throw new Error('Resposta vazia do Gemini');
-  return JSON.parse(textoJson);
+  throw ultimoErro || new Error('Falha nos modelos Gemini');
 }
 
 // ============================================================================
@@ -813,21 +858,24 @@ function interpretarComFallback(fraseUsuario) {
 
   if (/\b(youtube|video|videos|assistir|tutorial)\b/.test(norm)) {
     let termo = original
-      .replace(/buscar?\s+(no\s+)?youtube\s*(sobre|de|como)?/i, '')
-      .replace(/quero\s+ver\s+(um\s+)?v[ií]deo\s*(de|sobre)?/i, '')
-      .replace(/\byoutube\b/i, '')
+      .replace(/.*?(?:buscar?|procurar?|mostrar?|mostra|colocar?|coloca|bota|poe|põe|abrir?|abre|ver|exibir?|exibe|tocar?|toca)\s+(?:um\s+|o\s+)?(?:v[ií]deos?\s+)?(?:no\s+youtube\s+)?(?:de\s+|sobre\s+)?/i, '')
+      .replace(/\bno\s+youtube\b/gi, '')
+      .replace(/\byoutube\b/gi, '')
       .trim();
-    if (!termo) termo = original;
+    if (!termo || termo.length < 2) termo = original.replace(/\byoutube\b/gi, '').trim() || original;
     return {
       intencao: 'YOUTUBE',
-      youtubeBusca: { termoBusca: termo, dicaPraticaIA: 'Dica da ' + hubState.nomeIA + ': separe os ingredientes antes de iniciar.' },
-      respostaFala: 'Buscando vídeos sobre "' + termo + '".'
+      youtubeBusca: { termoBusca: termo, dicaPraticaIA: 'Dica da ' + hubState.nomeIA + ': deixe os ingredientes separados na bancada antes de começar!' },
+      respostaFala: 'Abrindo vídeo sobre "' + termo + '" na sua tela!'
     };
   }
 
   const matchFreq = norm.replace(',', '.').match(/\b(\d{2,3}\.\d)\b/);
   if (norm.indexOf('radio') !== -1 || norm.indexOf('estacao') !== -1 || matchFreq || /\b(olinda|nova brasil|clube|jovem pan|antena 1|kiss fm|alpha fm|cbn|mix fm|bossa)\b/.test(norm)) {
-    if (/\b(desliga|desligar|parar|para|pausa|pausar)\b/.test(norm)) {
+    // Evita confundir a preposição "coloca PARA tocar" com o verbo "parar"!
+    const querTocar = /\b(tocar|toca|ligar|liga|sintoniza|sintonizar|ouvir|coloca|poe|bota)\b/.test(norm);
+    const querDesligar = /\b(desliga|desligar|pausa|pausar|parar|pare|cala|silencia)\b/.test(norm) || (!querTocar && /\bpara a radio\b/.test(norm));
+    if (querDesligar) {
       return { intencao: 'RADIO', radioComando: { acao: 'desligar', alvo: '' }, respostaFala: 'Rádio pausada.' };
     }
     if (/\b(proxima|avancar|seguinte|mudar estacao)\b/.test(norm)) {
@@ -836,7 +884,7 @@ function interpretarComFallback(fraseUsuario) {
     if (/\b(anterior|voltar|ultima)\b/.test(norm)) {
       return { intencao: 'RADIO', radioComando: { acao: 'anterior', alvo: '' }, respostaFala: 'Estação anterior.' };
     }
-    const alvo = matchFreq ? matchFreq[1] : original.replace(/.*(radio|estacao|sintoniza|sintonizar|coloca na|poe na|toca a)\s*/i, '').trim();
+    const alvo = matchFreq ? matchFreq[1] : original.replace(/.*?(radio|estacao|sintoniza|sintonizar|coloca para tocar a|coloca na|poe na|toca a|tocar a|toca)\s*/i, '').trim();
     return { intencao: 'RADIO', radioComando: { acao: 'sintonizar', alvo: alvo }, respostaFala: 'Sintonizando rádio.' };
   }
 
@@ -864,11 +912,17 @@ async function executarDecisao(decisao, fraseOriginal, origem) {
   let mensagemFinal = decisao.respostaFala || '';
   const efeitos = {};
 
-  if (intencao === 'CRIAR_TIMERS' && Array.isArray(decisao.timersParaCriar) && decisao.timersParaCriar.length > 0) {
-    abaSugerida = 'timers';
+  // Segurança extra: se o Gemini classificou CRIAR_TIMERS mas esqueceu timersParaCriar, extrai via parser local!
+  if (intencao === 'CRIAR_TIMERS') {
+    let listaTimers = Array.isArray(decisao.timersParaCriar) ? decisao.timersParaCriar : [];
+    if (listaTimers.length === 0) {
+      const fb = interpretarComFallback(fraseOriginal);
+      if (fb && Array.isArray(fb.timersParaCriar)) listaTimers = fb.timersParaCriar;
+    }
+    abaSugerida = null; // Permanece na tela atual (executa direto na barra superior!)
     const criados = [];
-    for (let i = 0; i < decisao.timersParaCriar.length; i++) {
-      const item = decisao.timersParaCriar[i];
+    for (let i = 0; i < listaTimers.length; i++) {
+      const item = listaTimers[i];
       if (item && Number(item.duracaoSegundos) > 0) {
         criados.push(criarTimer(item.nome, item.duracaoSegundos));
       }
@@ -881,7 +935,7 @@ async function executarDecisao(decisao, fraseOriginal, origem) {
       mensagemFinal = hubState.nomeIA + ': Iniciei ' + (criados.length === 1 ? 'o timer ' : 'os timers: ') + desc + '.';
     }
   } else if (intencao === 'PARAR_TIMERS') {
-    abaSugerida = 'timers';
+    abaSugerida = null; // Permanece na tela atual!
     const alvoObj = decisao.timerAlvo || {};
     const modo = alvoObj.modo === 'remover' ? 'remover' : 'silenciar_ou_parar';
     const afetados = silenciarAlarmesOuRemoverTimer(alvoObj.nomeOuTodos || '', modo);
@@ -892,7 +946,7 @@ async function executarDecisao(decisao, fraseOriginal, origem) {
       mensagemFinal = hubState.nomeIA + ': Nenhum alarme disparado encontrado.';
     }
   } else if (intencao === 'RADIO') {
-    abaSugerida = 'midia';
+    abaSugerida = null; // Dá o play automático sem tirar o usuário do Dashboard!
     const rc = decisao.radioComando || {};
     const resRadio = controlarRadio(rc.acao || 'sintonizar', rc.alvo || '');
     efeitos.radio = resRadio;
@@ -900,19 +954,19 @@ async function executarDecisao(decisao, fraseOriginal, origem) {
       ? decisao.respostaFala + ' (' + resRadio.mensagem + ')'
       : hubState.nomeIA + ': ' + resRadio.mensagem;
   } else if (intencao === 'SPOTIFY') {
-    abaSugerida = 'midia';
+    abaSugerida = null; // Executa direto!
     const sc = decisao.spotifyComando || {};
     const resSpot = await controlarSpotify(sc.acao || 'tocar');
     efeitos.spotify = resSpot;
     mensagemFinal = hubState.nomeIA + ': ' + resSpot.mensagem;
   } else if (intencao === 'YOUTUBE') {
-    abaSugerida = 'youtube';
+    abaSugerida = null; // Abre o player do YouTube direto na tela do Dashboard (com autoplay=1)!
     const yb = decisao.youtubeBusca || {};
     const resYt = await buscarYouTube(yb.termoBusca || fraseOriginal, yb.dicaPraticaIA || decisao.respostaFala);
     efeitos.youtube = resYt;
     mensagemFinal = hubState.nomeIA + ': ' + resYt.mensagem;
   } else if (intencao === 'LISTA_COMPRAS') {
-    abaSugerida = 'lista';
+    abaSugerida = null; // Adiciona direto e atualiza o contador na hora!
     const lc = decisao.listaComprasComando || {};
     if (lc.acao === 'limpar_concluidos') {
       hubState.listaCompras = hubState.listaCompras.filter(function (i) { return !i.concluido; });
@@ -1075,7 +1129,26 @@ app.post('/api/comando', async function (req, res) {
   if (nomePersonalizado) hubState.nomeIA = nomePersonalizado.slice(0, 40);
   if (!texto) return res.status(400).json({ ok: false, erro: 'Informe o comando.' });
 
+  // Fast-Path Instantâneo (< 15ms) para comandos operacionais diretos e claros (Rádio, Timer explícito, Parar Alarme, Spotify):
+  // Executa na mesma hora sem esperar rede externa e preserva toda a cota do Gemini para receitas, vídeos e conversas naturais!
   try {
+    const candidatoLocal = interpretarComFallback(texto);
+    const ehPerguntaCulinaria = /\b(como|qual|quais|receita|ingrediente|substitu|dica|por que|porque|quanto|posso|fazer)\b/i.test(texto) &&
+      !/\b(youtube|video|vídeo)\b/i.test(texto);
+
+    if (
+      candidatoLocal &&
+      (!ehPerguntaCulinaria || candidatoLocal.intencao === 'YOUTUBE') &&
+      (candidatoLocal.intencao === 'CRIAR_TIMERS' ||
+        candidatoLocal.intencao === 'PARAR_TIMERS' ||
+        candidatoLocal.intencao === 'RADIO' ||
+        candidatoLocal.intencao === 'SPOTIFY' ||
+        candidatoLocal.intencao === 'YOUTUBE')
+    ) {
+      const resRapido = await executarDecisao(candidatoLocal, texto, 'instantaneo');
+      return res.json(resRapido);
+    }
+
     let decisao = null;
     let origem = 'fallback';
 

@@ -456,6 +456,65 @@
     .continuous-toggle { background-color: #1b2638; color: #a9bdd8; border: 1px solid #2d3f59; border-radius: 12px; padding: 3px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
     .continuous-toggle.on { background-color: rgba(34, 197, 94, 0.22); border-color: #22c55e; color: #86efac; }
 
+    /* ==================== TELA YOUTUBE EMBUTIDA + RESPOSTA RÁPIDA DIRETO NO DASHBOARD ==================== */
+    .dash-live-box {
+      display: none;
+      background-color: #131d2c;
+      border: 2px solid #2ea8ff;
+      border-color: var(--accent);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .dash-live-box.visible {
+      display: block;
+    }
+    .dash-yt-grid {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin: 0 -6px;
+    }
+    .dash-yt-screen {
+      width: 64%;
+      min-width: 280px;
+      padding: 0 6px;
+    }
+    .dash-yt-screen iframe {
+      width: 100%;
+      height: 295px;
+      border: 0;
+      border-radius: 14px;
+      background-color: #000000;
+    }
+    .dash-yt-side {
+      -webkit-flex: 1;
+      flex: 1;
+      min-width: 210px;
+      padding: 0 6px;
+    }
+    .dash-yt-pick {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background-color: #1b283c;
+      color: #dbe7f7;
+      border: 1px solid #2d405e;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dash-yt-pick.active {
+      background-color: #2ea8ff;
+      background-color: var(--accent);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+
     /* ==================== TILES DOS FAVORITOS ==================== */
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
@@ -945,6 +1004,38 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <!-- TELA DE YOUTUBE DIRETO NA DASHBOARD (Abre e dá Play sozinho quando você pede um vídeo, e limpa RAM ao fechar!) -->
+      <div class="dash-live-box" id="dash-yt-box">
+        <div class="card-title" style="margin-bottom:8px;">
+          <span id="dash-yt-heading">YouTube na Cozinha</span>
+          <div>
+            <a href="#" target="_blank" rel="noopener" class="small-btn" id="dash-yt-ext-link" style="text-decoration:none;margin-right:6px;">Abrir Externo</a>
+            <button type="button" class="btn-danger" id="btn-close-dash-yt">Fechar Vídeo &times;</button>
+          </div>
+        </div>
+        <div class="dash-yt-grid">
+          <div class="dash-yt-screen" id="dash-yt-iframe-slot"></div>
+          <div class="dash-yt-side">
+            <div style="font-size:12px;color:#86efac;margin-bottom:8px;" id="dash-yt-tip"></div>
+            <div style="font-size:11px;color:#93a7c4;font-weight:700;margin-bottom:5px;">Trocar Vídeo (1 toque):</div>
+            <div id="dash-yt-picks"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTÃO DE RESPOSTA INSTANTÂNEA DA IA NA PRÓPRIA TELA (Sem expulsar você da Dashboard!) -->
+      <div class="dash-live-box" id="dash-ai-toast">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span id="dash-ai-toast-title">Chef Aurora</span>
+          <div>
+            <button type="button" class="small-btn" id="btn-open-full-chat">Conversa Completa</button>
+            <button type="button" class="small-btn" id="btn-close-ai-toast">&times;</button>
+          </div>
+        </div>
+        <div style="font-size:16px;line-height:1.5;white-space:pre-wrap;max-height:220px;overflow-y:auto;" id="dash-ai-toast-body"></div>
+        <div class="suggestions-strip" id="dash-ai-toast-sugs"></div>
       </div>
 
       <!-- ==================== PAINEL 1: FAVORITOS ==================== -->
@@ -1557,11 +1648,11 @@
       }
 
       var cssFallback =
-        '.brand-dot, .nav-item.active .nav-icon-circle, .btn-send-pill, .ctrl-btn.primary, .yt-link-btn, .station-tile.playing, .conv-item-btn.active { background-color: ' + principal.hex + ' !important; }' +
+        '.brand-dot, .nav-item.active .nav-icon-circle, .btn-send-pill, .ctrl-btn.primary, .yt-link-btn, .station-tile.playing, .conv-item-btn.active, .dash-yt-pick.active { background-color: ' + principal.hex + ' !important; }' +
         '.smart-tile.lit { background-color: ' + principal.hex + ' !important; background-image: -webkit-linear-gradient(145deg, ' + principal.hex + ' 0%, ' + escuro.hex + ' 100%) !important; background-image: linear-gradient(145deg, ' + principal.hex + ' 0%, ' + escuro.hex + ' 100%) !important; }' +
         '.top-weather-temp, .station-freq, .sleep-weather, .accent-text { color: ' + principal.hex + ' !important; }' +
         '.station-tile.playing .station-freq { color: #ffffff !important; }' +
-        '.timer-pill, .sug-chip, .shop-check { border-color: ' + principal.hex + ' !important; }' +
+        '.timer-pill, .sug-chip, .shop-check, .dash-live-box { border-color: ' + principal.hex + ' !important; }' +
         '.chat-bubble.ia { border-left-color: ' + principal.hex + ' !important; }';
       el('dynamic-theme-fallback').innerHTML = cssFallback;
 
@@ -1596,23 +1687,45 @@
       }
     }
 
+    // Micro-WAV silencioso de 44 bytes para destravar o elemento <audio id="radio-audio"> no Safari iOS 9.3.6 dentro do toque de voz/envio!
+    // Assim, 1.3s depois quando o Gemini responder com intencao="RADIO", o iPad permite dar audio.play() SOZINHO sem apertar botão!
+    var SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+    function preDestravarElementoRadioParaAutoPlayIOS() {
+      var audio = el('radio-audio');
+      if (!audio) return;
+      // Só destrava com WAV silencioso se a rádio não estiver já configurada/tocando
+      if (appState.radioServidor && appState.radioServidor.tocando) return;
+      if (appState.elementoRadioPreDestravado) return;
+      try {
+        audio.src = SILENT_WAV_DATA_URI;
+        var p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () { audio.pause(); }, function () {});
+        } else {
+          audio.pause();
+        }
+        appState.elementoRadioPreDestravado = true;
+      } catch (e) {}
+    }
+
     function enviarComandoVolumeYouTube(vol0a100) {
       try {
-        var slot = el('yt-player-slot');
-        if (!slot) return;
-        var iframes = slot.getElementsByTagName('iframe');
-        if (!iframes || iframes.length === 0) return;
-        var win = iframes[0].contentWindow;
-        if (!win || !win.postMessage) return;
+        var containers = [el('yt-player-slot'), el('dash-yt-iframe-slot')];
+        for (var c = 0; c < containers.length; c++) {
+          var slot = containers[c];
+          if (!slot) continue;
+          var iframes = slot.getElementsByTagName('iframe');
+          if (!iframes || iframes.length === 0) continue;
+          var win = iframes[0].contentWindow;
+          if (!win || !win.postMessage) continue;
 
-        var msgVol = JSON.stringify({ event: 'command', func: 'setVolume', args: [vol0a100] });
-        win.postMessage(msgVol, '*');
-
-        // Em iOS, setVolume dentro de iframe pode ser ignorado pelo hardware: se vol <= 20 pausa temporariamente e retoma em 100
-        if (vol0a100 <= 20) {
-          win.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
-        } else {
-          win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+          win.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [vol0a100] }), '*');
+          if (vol0a100 <= 20) {
+            win.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+          } else {
+            win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+          }
         }
       } catch (e) {}
     }
@@ -1761,6 +1874,55 @@
     }
 
     // ==================== NAVEGAÇÃO ====================
+    function fecharTelaYouTubeDashboard() {
+      var slot = el('dash-yt-iframe-slot');
+      if (slot && slot.innerHTML !== '') slot.innerHTML = '';
+      var box = el('dash-yt-box');
+      if (box) box.className = 'dash-live-box';
+    }
+
+    function abrirVideoNaTelaDashboard(ytDados, indiceEscolhido) {
+      if (!ytDados || !ytDados.resultados || ytDados.resultados.length === 0) return;
+      var idx = indiceEscolhido || 0;
+      var vidObj = ytDados.resultados[idx] || ytDados.resultados[0];
+      appState.ultimoYtResultados = ytDados;
+      appState.ultimoYtIdx = idx;
+
+      // Se a rádio estiver tocando, pausa a rádio para o som do vídeo do YouTube sair limpo!
+      if (appState.radioServidor && appState.radioServidor.tocando) {
+        pararAudioLocal();
+        apiRequest('POST', '/api/radio', { acao: 'desligar' }, function (err, r) {
+          if (!err && r && r.estado) aplicarEstadoServidor(r.estado);
+        });
+      }
+
+      el('dash-yt-heading').innerHTML = '&#9654; ' + escaparHtml(vidObj.titulo);
+      el('dash-yt-tip').innerHTML = ytDados.dicaIA ? ('<strong>Dica:</strong> ' + escaparHtml(ytDados.dicaIA)) : '';
+      el('dash-yt-ext-link').href = vidObj.urlNavegador || '#';
+
+      if (vidObj.embedUrl) {
+        el('dash-yt-iframe-slot').innerHTML =
+          '<iframe src="' + escaparHtml(vidObj.embedUrl) + '" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
+      } else {
+        el('dash-yt-iframe-slot').innerHTML =
+          '<div style="padding:24px;text-align:center;background:#0c111a;border-radius:12px;">' +
+            '<a class="yt-link-btn" href="' + escaparHtml(vidObj.urlNavegador) + '" target="_blank" rel="noopener">Abrir Vídeo no Navegador</a>' +
+          '</div>';
+      }
+
+      var picksHtml = '';
+      for (var i = 0; i < ytDados.resultados.length; i++) {
+        var rItem = ytDados.resultados[i];
+        var cls = i === idx ? 'dash-yt-pick active' : 'dash-yt-pick';
+        picksHtml +=
+          '<button type="button" class="' + cls + '" data-dash-yt-idx="' + i + '">' +
+            (i + 1) + '. ' + escaparHtml(rItem.titulo) +
+          '</button>';
+      }
+      el('dash-yt-picks').innerHTML = picksHtml;
+      el('dash-yt-box').className = 'dash-live-box visible';
+    }
+
     function limparPlayerYouTubeRAM() {
       var slot = el('yt-player-slot');
       if (slot && slot.innerHTML !== '') slot.innerHTML = '';
@@ -1930,6 +2092,7 @@
     function entrarModoDescanso() {
       appState.emModoDescanso = true;
       limparPlayerYouTubeRAM();
+      fecharTelaYouTubeDashboard();
       deslocarCaixaModoDescanso();
       el('sleep-overlay').className = 'sleep-overlay active';
     }
@@ -2107,10 +2270,12 @@
         tileRadio.className = 'smart-tile lit';
         el('tile-radio-title').innerHTML = escaparHtml(estAtual.nome + ' (' + estAtual.frequencia + ' FM)');
 
-        if (appState.indiceStreamTocandoLocal !== idx) {
+        if (appState.indiceStreamTocandoLocal !== idx || (audio.paused && !appState.duckAtivoAplicado && appState.forcarAutoPlayVozRadio)) {
           appState.indiceStreamTocandoLocal = idx;
+          appState.forcarAutoPlayVozRadio = false;
           try {
             audio.src = '/api/radio/stream/' + idx + '?_t=' + new Date().getTime();
+            audio.load();
             audio.play();
           } catch (e) {}
         }
@@ -2347,17 +2512,33 @@
       });
     }
 
-    // ==================== COMANDOS DE VOZ ====================
+    // ==================== COMANDOS DE VOZ (COM AUTO-EXECUÇÃO DIRETA NA TELA) ====================
+    function mostrarToastRespostaIANoDashboard(titulo, texto, sugestoes) {
+      if (appState.abaAtual === 'assistente') return; // Na aba Assistente o balão já aparece completo
+      el('dash-ai-toast-title').innerHTML = escaparHtml(titulo);
+      el('dash-ai-toast-body').innerHTML = escaparHtml(texto);
+
+      var sugs = sugestoes || [];
+      var sHtml = '';
+      for (var i = 0; i < sugs.length; i++) {
+        sHtml += '<button type="button" class="sug-chip" data-sug-text="' + escaparHtml(sugs[i]) + '">' + escaparHtml(sugs[i]) + '</button>';
+      }
+      el('dash-ai-toast-sugs').innerHTML = sHtml;
+      el('dash-ai-toast').className = 'dash-live-box visible';
+    }
+
     function focarCampoDitado() {
+      preDestravarElementoRadioParaAutoPlayIOS(); // Já deixa o canal <audio> autorizado pelo toque para dar Play automático se você pedir rádio!
       var inp = el('cmd-input');
       inp.value = '';
-      definirDuckingFala(true); // Abaixa o som da rádio/YouTube para o microfone ouvir sua voz limpa!
+      definirDuckingFala(true);
       inp.focus();
       el('btn-focus-speak').className = 'orb-btn listening';
-      el('cmd-status').innerHTML = 'Volume reduzido p/ ouvir você! Fale no microfone do teclado do iPad.';
+      el('cmd-status').innerHTML = 'Ouvindo você! Pode pedir rádio, vídeo, timer ou receita que eu já executo direto.';
     }
 
     function enviarComandoNatural(textoManual) {
+      preDestravarElementoRadioParaAutoPlayIOS();
       var input = el('cmd-input');
       var texto = (textoManual !== undefined ? textoManual : input.value).replace(/^\s+|\s+$/g, '');
       if (!texto || appState.enviandoComando) return;
@@ -2369,7 +2550,7 @@
 
       appState.enviandoComando = true;
       appState.ultimoTextoAutoEnviado = texto;
-      el('cmd-status').innerHTML = 'Interpretando com ' + escaparHtml(el('ai-name-display').innerHTML) + '...';
+      el('cmd-status').innerHTML = 'Executando comando com ' + escaparHtml(el('ai-name-display').innerHTML) + '...';
       el('btn-focus-speak').className = 'orb-btn';
 
       var nomeSalvo = lerLocal('skh_nome_ia', '');
@@ -2379,7 +2560,7 @@
       apiRequest('POST', '/api/comando', payload, function (err, resp) {
         appState.enviandoComando = false;
         if (!appState.ditadoContinuo) {
-          definirDuckingFala(false); // Restaura o volume da rádio/YouTube assim que o comando termina!
+          definirDuckingFala(false);
         }
         if (err || !resp) {
           el('cmd-status').innerHTML = 'Falha ao enviar comando. Verifique o Wi-Fi.';
@@ -2389,10 +2570,30 @@
         input.value = '';
         appState.ultimoTextoAutoEnviado = '';
         var motor = resp.origem === 'gemini' ? ((resp.estado && resp.estado.modeloGeminiAtivo) || 'Gemini') : 'Fallback';
-        el('cmd-status').innerHTML = 'Executado via ' + escaparHtml(motor) + '!';
+        el('cmd-status').innerHTML = 'Pronto! Executado direto (' + escaparHtml(motor) + ').';
+
+        // 1. Se foi comando de RÁDIO para ligar/sintonizar/avançar, fecha eventual YouTube e força o Play automático imediato!
+        if (resp.intencao === 'RADIO' && resp.estado && resp.estado.radio && resp.estado.radio.tocando) {
+          fecharTelaYouTubeDashboard();
+          appState.forcarAutoPlayVozRadio = true;
+          appState.indiceStreamTocandoLocal = -1; // Garante disparo imediato do novo stream
+        }
 
         if (resp.estado) aplicarEstadoServidor(resp.estado);
-        if (resp.abaSugerida) trocarAba(resp.abaSugerida);
+
+        // 2. Se foi comando de YOUTUBE, já abre a Tela de Vídeo direto na Dashboard dando Play (sem precisar trocar de aba e apertar botão)!
+        if (resp.intencao === 'YOUTUBE' && resp.estado && resp.estado.youtube) {
+          abrirVideoNaTelaDashboard(resp.estado.youtube, 0);
+        } else if (resp.intencao === 'RESPOSTA_DIRETA') {
+          // 3. Se foi receita ou pergunta, mostra o cartão com a resposta ali mesmo no Dashboard!
+          mostrarToastRespostaIANoDashboard(
+            (resp.estado && resp.estado.nomeIA) || 'Assistente IA',
+            resp.mensagem || '',
+            (resp.estado && resp.estado.sugestoesIA) || []
+          );
+        } else if (resp.abaSugerida) {
+          trocarAba(resp.abaSugerida);
+        }
 
         if (appState.ditadoContinuo) {
           setTimeout(function () { focarCampoDitado(); }, 350);
@@ -2443,6 +2644,28 @@
 
       el('btn-fullscreen').onclick = acionarTelaCheiaOuGuia;
       el('btn-close-fs-modal').onclick = function () { el('fullscreen-modal').className = 'modal-backdrop'; };
+
+      // Eventos da Tela de YouTube na Dashboard & Card de Resposta Instantânea da IA
+      el('btn-close-dash-yt').onclick = fecharTelaYouTubeDashboard;
+      el('dash-yt-picks').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var idxStr = alvo.getAttribute('data-dash-yt-idx');
+        if (idxStr !== null && appState.ultimoYtResultados) {
+          abrirVideoNaTelaDashboard(appState.ultimoYtResultados, parseInt(idxStr, 10));
+        }
+      };
+
+      el('btn-close-ai-toast').onclick = function () {
+        el('dash-ai-toast').className = 'dash-live-box';
+      };
+      el('btn-open-full-chat').onclick = function () {
+        el('dash-ai-toast').className = 'dash-live-box';
+        trocarAba('assistente');
+      };
+      el('dash-ai-toast-sugs').onclick = function (e) {
+        var txt = (e.target || e.srcElement).getAttribute('data-sug-text');
+        if (txt) enviarComandoNatural(txt);
+      };
 
       // Navegação pelos cards dos Favoritos
       el('pill-go-home').onclick = function () { trocarAba('painel'); };
@@ -2600,8 +2823,9 @@
       // Ditado & Comandos
       el('btn-focus-speak').onclick = focarCampoDitado;
 
-      // Ao tocar direto na caixa de texto para falar/digitar, abaixa o volume; ao sair dela sem enviar, restaura o volume!
+      // Ao tocar direto na caixa de texto para falar/digitar, destrava o áudio para futuro Auto-Play e abaixa o volume!
       el('cmd-input').onfocus = function () {
+        preDestravarElementoRadioParaAutoPlayIOS();
         definirDuckingFala(true);
       };
       el('cmd-input').onblur = function () {
