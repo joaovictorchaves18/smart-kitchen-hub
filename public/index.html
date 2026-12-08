@@ -1,0 +1,2909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kitchen Hub">
+  <title>Smart Kitchen Hub — Recife</title>
+  <style id="base-styles">
+    :root {
+      --bg-main: #0b0f17;
+      --bg-panel: #131a26;
+      --bg-card: #1a2434;
+      --border-color: #28364d;
+      --text-primary: #f2f6fc;
+      --text-muted: #8b9bb4;
+      --accent: #2ea8ff;
+      --accent-dark: #1570bd;
+      --accent-soft: rgba(46, 168, 255, 0.18);
+      --danger: #e53935;
+      --success: #22c55e;
+    }
+
+    * {
+      -webkit-box-sizing: border-box;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #0b0f17;
+      background-image: -webkit-radial-gradient(80% 100%, circle, #13233a 0%, #0b0f17 65%);
+      background-image: radial-gradient(circle at 80% 100%, #13233a 0%, #0b0f17 65%);
+      color: #f2f6fc;
+      font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    svg.ico {
+      width: 26px;
+      height: 26px;
+      fill: currentColor;
+      vertical-align: middle;
+      display: inline-block;
+    }
+
+    /* ==================== 1. BARRA SUPERIOR FIXA ==================== */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+      background-color: #101622;
+      border-bottom: 1px solid #243146;
+      padding: 8px 16px;
+    }
+
+    .topbar-main {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background-color: #2ea8ff;
+      background-color: var(--accent);
+      display: inline-block;
+      margin-right: 9px;
+    }
+
+    .top-status-right {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      background-color: #1a2434;
+      border: 1px solid #28364d;
+      border-radius: 22px;
+      padding: 6px 13px;
+      margin-left: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #dce6f5;
+    }
+
+    .status-pill.home-pill {
+      background-color: rgba(34, 197, 94, 0.16);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #6ee7b7;
+      cursor: pointer;
+    }
+
+    .status-pill.action-pill {
+      cursor: pointer;
+      color: #bdd0ea;
+    }
+
+    .top-clock-num {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .top-weather-temp {
+      font-weight: 700;
+      color: #2ea8ff;
+      color: var(--accent);
+      margin-right: 5px;
+    }
+
+    .timers-strip {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+    }
+
+    .timers-strip.has-items {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid #1e2a3d;
+    }
+
+    .timer-pill {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      background-color: #1a283d;
+      border: 1px solid #2ea8ff;
+      border-color: var(--accent);
+      border-radius: 18px;
+      padding: 5px 11px;
+      margin-right: 8px;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .timer-pill.fired {
+      background-color: #e53935;
+      border-color: #ffffff;
+      color: #ffffff;
+      -webkit-animation: pulseAlert 0.85s infinite alternate;
+      animation: pulseAlert 0.85s infinite alternate;
+    }
+
+    @-webkit-keyframes pulseAlert {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+    @keyframes pulseAlert {
+      from { opacity: 1; }
+      to { opacity: 0.55; }
+    }
+
+    .timer-name { font-weight: 600; font-size: 13px; margin-right: 6px; }
+    .timer-count { font-weight: 700; font-size: 16px; margin-right: 6px; font-family: "Courier New", Courier, monospace; }
+    .timer-del-btn { background: rgba(0, 0, 0, 0.35); color: #fff; border: none; border-radius: 50%; width: 24px; height: 24px; font-weight: 700; cursor: pointer; line-height: 22px; text-align: center; padding: 0; }
+
+    .alarm-banner {
+      display: none;
+      background-color: #e53935;
+      color: #ffffff;
+      padding: 8px 14px;
+      margin-top: 6px;
+      border-radius: 10px;
+      font-weight: 700;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+    .alarm-banner.visible { display: -webkit-flex; display: flex; }
+
+    /* ==================== LAYOUT SMART DISPLAY (SIDEBAR RETRÁTIL + CENTRO EXPANSÍVEL) ==================== */
+    .hub-frame {
+      display: -webkit-flex;
+      display: flex;
+      padding-top: 64px;
+      min-height: 100vh;
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+
+    .hub-frame.sidebar-collapsed {
+      max-width: 1380px;
+    }
+
+    .sidebar-nav {
+      width: 230px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      padding: 14px 12px 24px 14px;
+      border-right: 1px solid rgba(40, 54, 77, 0.6);
+      -webkit-transition: width 0.22s ease, padding 0.22s ease;
+      transition: width 0.22s ease, padding 0.22s ease;
+    }
+
+    .hub-frame.sidebar-collapsed .sidebar-nav {
+      width: 78px;
+      padding: 14px 10px 24px 10px;
+    }
+
+    .sidebar-toggle-btn {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      width: 100%;
+      background-color: #162030;
+      color: #a8bedb;
+      border: 1px solid #2b3c56;
+      border-radius: 22px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .hub-frame.sidebar-collapsed .sidebar-toggle-btn {
+      width: 54px;
+      height: 40px;
+      padding: 0;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hub-frame.sidebar-collapsed .sidebar-toggle-label {
+      display: none;
+    }
+
+    .nav-item {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      width: 100%;
+      background-color: transparent;
+      color: #c5d1e3;
+      border: 1px solid transparent;
+      border-radius: 32px;
+      padding: 8px 12px 8px 8px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .hub-frame.sidebar-collapsed .nav-item {
+      width: 56px;
+      height: 56px;
+      padding: 4px;
+      margin-left: auto;
+      margin-right: auto;
+      -webkit-justify-content: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .nav-item.active {
+      background-color: #1c2738;
+      border-color: #324766;
+      color: #ffffff;
+    }
+
+    .nav-icon-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: #1a2434;
+      color: #93a9c9;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      margin-right: 12px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+
+    .hub-frame.sidebar-collapsed .nav-icon-circle {
+      margin-right: 0;
+    }
+
+    .nav-icon-circle svg.ico { width: 26px; height: 26px; }
+
+    .nav-item.active .nav-icon-circle {
+      background-color: #2ea8ff;
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .nav-text-wrap { display: block; overflow: hidden; }
+    .hub-frame.sidebar-collapsed .nav-text-wrap { display: none; }
+    .nav-title { display: block; font-size: 15px; font-weight: 700; color: inherit; line-height: 1.2; }
+    .nav-sub { display: block; font-size: 11px; color: #7e90aa; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-item.active .nav-sub { color: #b1c8e8; }
+
+    .main-stage {
+      -webkit-flex: 1;
+      flex: 1;
+      padding: 14px 18px 28px 18px;
+      min-width: 0;
+    }
+
+    /* Quando o menu lateral é recolhido, os cards e fontes do centro ficam maiores e mais imponentes! */
+    .hub-frame.sidebar-collapsed .smart-tile {
+      height: 178px;
+      padding: 18px 20px;
+    }
+    .hub-frame.sidebar-collapsed .tile-title {
+      font-size: 18px;
+    }
+    .hub-frame.sidebar-collapsed .tile-state {
+      font-size: 13px;
+    }
+    .hub-frame.sidebar-collapsed .tile-big-val {
+      font-size: 42px;
+    }
+    .hub-frame.sidebar-collapsed .tile-icon-badge {
+      width: 50px;
+      height: 50px;
+    }
+    .hub-frame.sidebar-collapsed .tile-icon-badge svg.ico {
+      width: 30px;
+      height: 30px;
+    }
+    .hub-frame.sidebar-collapsed .mini-ctrl-btn {
+      padding: 10px 15px;
+      font-size: 14px;
+    }
+    .hub-frame.sidebar-collapsed .chat-thread {
+      max-height: 440px;
+    }
+
+    /* Indicador visual de Audio Ducking ativo (Volume reduzido automaticamente) */
+    .duck-pill {
+      display: none;
+      background-color: rgba(245, 158, 11, 0.20);
+      border-color: #f59e0b;
+      color: #fcd34d;
+    }
+    .duck-pill.visible {
+      display: -webkit-inline-flex;
+      display: inline-flex;
+    }
+
+    /* ==================== HERO DE VOZ ==================== */
+    .voice-hero {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      background-color: #131b28;
+      border: 1px solid #243247;
+      border-radius: 18px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .greeting-col {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      margin-right: 14px;
+      margin-bottom: 6px;
+    }
+
+    .orb-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      background-color: #2ea8ff;
+      background-image: -webkit-linear-gradient(135deg, #38bdf8 0%, #818cf8 48%, #f472b6 100%);
+      background-image: linear-gradient(135deg, #38bdf8 0%, #818cf8 48%, #f472b6 100%);
+      color: #ffffff;
+      cursor: pointer;
+      margin-right: 14px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+    }
+
+    .orb-btn svg.ico { width: 32px; height: 32px; }
+    .orb-btn.listening {
+      border-color: #ffffff;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.9);
+      background-image: -webkit-linear-gradient(135deg, #22c55e 0%, #06b6d4 100%);
+      background-image: linear-gradient(135deg, #22c55e 0%, #06b6d4 100%);
+    }
+
+    .greeting-title { font-size: 19px; font-weight: 700; color: #ffffff; margin: 0; line-height: 1.2; }
+    .greeting-sub { font-size: 13px; color: #8fa3bf; margin: 2px 0 0 0; }
+
+    .command-form-col { -webkit-flex: 1; flex: 1; min-width: 260px; }
+    .cmd-input-group { display: -webkit-flex; display: flex; background-color: #0c111a; border: 1px solid #2a3a52; border-radius: 14px; padding: 4px; }
+    .cmd-input { -webkit-flex: 1; flex: 1; background: transparent; border: none; color: #f2f6fc; padding: 8px 10px; min-width: 0; }
+    .cmd-input:focus { outline: none; }
+    .btn-send-pill { background-color: #2ea8ff; background-color: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 8px 15px; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+    .dictation-bar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 5px; padding-left: 4px; }
+    .cmd-hint-line { font-size: 11px; color: #8497b3; }
+    .continuous-toggle { background-color: #1b2638; color: #a9bdd8; border: 1px solid #2d3f59; border-radius: 12px; padding: 3px 10px; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .continuous-toggle.on { background-color: rgba(34, 197, 94, 0.22); border-color: #22c55e; color: #86efac; }
+
+    /* ==================== TILES DOS FAVORITOS ==================== */
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .tiles-grid {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin: 0 -6px;
+    }
+
+    .tile-col { width: 33.333%; padding: 6px; }
+    .tile-col.wide { width: 66.666%; }
+    .tile-col.half { width: 50%; }
+
+    .smart-tile {
+      background-color: #192333;
+      border: 1px solid #28364d;
+      border-radius: 18px;
+      padding: 15px;
+      height: 156px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .smart-tile.lit {
+      background-color: #1a8fe3;
+      background-image: -webkit-linear-gradient(145deg, #2ea8ff 0%, #1570bd 100%);
+      background-image: linear-gradient(145deg, #2ea8ff 0%, #1570bd 100%);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+
+    .smart-tile.thermo {
+      background-color: #21374a;
+      background-image: -webkit-linear-gradient(160deg, #1d4e68 0%, #3d3345 100%);
+      background-image: linear-gradient(160deg, #1d4e68 0%, #3d3345 100%);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .smart-tile.clock-widget { background-color: #121824; border-color: #263449; }
+
+    .tile-top {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: flex-start;
+      align-items: flex-start;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+
+    .tile-title { font-size: 16px; font-weight: 700; color: #ffffff; line-height: 1.25; }
+    .tile-state { font-size: 12px; color: #96a9c4; margin-top: 3px; }
+    .smart-tile.lit .tile-state, .smart-tile.thermo .tile-state { color: rgba(255, 255, 255, 0.88); }
+
+    .tile-bottom {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: flex-end;
+      align-items: flex-end;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+    }
+
+    .tile-big-val { font-size: 34px; font-weight: 300; line-height: 1; color: #ffffff; }
+
+    .tile-icon-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background-color: rgba(255, 255, 255, 0.12);
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      color: #ffffff;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
+    }
+    .tile-icon-badge svg.ico { width: 26px; height: 26px; }
+    .smart-tile.lit .tile-icon-badge { background-color: rgba(255, 255, 255, 0.25); }
+
+    /* Botões embutidos dentro do Card Rádio & Faixas nos Favoritos */
+    .mini-media-bar {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .mini-ctrl-btn {
+      background-color: rgba(0, 0, 0, 0.34);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 11px;
+      padding: 8px 12px;
+      margin-right: 7px;
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-ctrl-btn:active {
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* ==================== NOVA ABA DEDICADA DE TIMERS (HORA : MIN : SEG) ==================== */
+    .hms-builder {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+
+    .hms-wheel {
+      background-color: #0e141f;
+      border: 1px solid #2b3c57;
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin: 6px 8px;
+      text-align: center;
+      min-width: 116px;
+    }
+
+    .hms-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #8b9bb4;
+      margin-bottom: 6px;
+      letter-spacing: 0.6px;
+    }
+
+    .hms-step-btn {
+      width: 100%;
+      height: 38px;
+      background-color: #1b273a;
+      color: #ffffff;
+      border: 1px solid #304463;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .hms-num-input {
+      width: 84px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 38px;
+      font-weight: 700;
+      font-family: "Courier New", Courier, monospace;
+      padding: 6px 0;
+    }
+
+    .hms-colon {
+      font-size: 34px;
+      font-weight: 700;
+      color: #5a7091;
+    }
+
+    .active-timer-row {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      -webkit-flex-wrap: wrap;
+      flex-wrap: wrap;
+      background-color: #192334;
+      border: 1px solid #2b3c56;
+      border-radius: 14px;
+      padding: 12px 15px;
+      margin-bottom: 8px;
+    }
+
+    .active-timer-row.fired {
+      background-color: #991b1b;
+      border-color: #ffffff;
+    }
+
+    .active-timer-clock {
+      font-size: 28px;
+      font-weight: 700;
+      font-family: "Courier New", Courier, monospace;
+      margin-right: 12px;
+    }
+
+    /* ==================== LISTA DE COMPRAS & DESPENSA ==================== */
+    .shop-item {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      background-color: #192334;
+      border: 1px solid #28364d;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 7px;
+      cursor: pointer;
+    }
+
+    .shop-item.done {
+      opacity: 0.55;
+      text-decoration: line-through;
+    }
+
+    .shop-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid #2ea8ff;
+      border-color: var(--accent);
+      display: -webkit-inline-flex;
+      display: inline-flex;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      margin-right: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .shop-item.done .shop-check {
+      background-color: #22c55e;
+      border-color: #22c55e;
+    }
+
+    /* ==================== ASSISTENTE IA, RÁDIO E AJUSTES ==================== */
+    .card { background-color: #141c29; border: 1px solid #253349; border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+    .card-title { margin: 0 0 10px 0; font-size: 17px; font-weight: 700; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+    .badge { font-size: 11px; padding: 4px 10px; border-radius: 12px; background-color: #1f2b3e; color: #9fb1ca; font-weight: 700; }
+    .badge.ok { background-color: rgba(34, 197, 94, 0.18); color: #6ee7b7; }
+
+    .conv-layout { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+    .conv-history-col { width: 30%; min-width: 200px; padding: 0 6px; }
+    .conv-chat-col { -webkit-flex: 1; flex: 1; min-width: 280px; padding: 0 6px; }
+    .conv-item-btn { display: block; width: 100%; text-align: left; background-color: #1a2434; color: #cbd7e8; border: 1px solid #28364d; border-radius: 11px; padding: 9px 11px; margin-bottom: 7px; cursor: pointer; font-size: 13px; }
+    .conv-item-btn.active { background-color: #2ea8ff; background-color: var(--accent); border-color: #fff; color: #fff; font-weight: 700; }
+    .conv-item-meta { display: block; font-size: 11px; opacity: 0.78; margin-top: 2px; }
+
+    .chat-thread { background-color: #0d131d; border: 1px solid #233044; border-radius: 14px; padding: 12px; max-height: 350px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .chat-bubble { padding: 11px 14px; border-radius: 14px; margin-bottom: 10px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; word-wrap: break-word; }
+    .chat-bubble.user { background-color: #1e2d44; border: 1px solid #314769; color: #e6effc; margin-left: 18%; }
+    .chat-bubble.ia { background-color: #151f2e; border-left: 4px solid #2ea8ff; border-left-color: var(--accent); color: #f5f8fc; margin-right: 6%; }
+    .bubble-author { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: 0.75; margin-bottom: 4px; }
+
+    .suggestions-strip { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 10px; }
+    .sug-chip { background-color: #1c2a3f; color: #cfe0f7; border: 1px solid #2ea8ff; border-color: var(--accent); border-radius: 18px; padding: 7px 13px; margin-right: 7px; margin-bottom: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    /* Barra RGB */
+    .rgb-bar-wrap { max-width: 460px; margin-top: 8px; }
+    .rgb-spectrum-track {
+      position: relative; height: 34px; border-radius: 17px; border: 2px solid #ffffff;
+      background: -webkit-linear-gradient(left, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+      background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+      margin-bottom: 10px;
+    }
+    .rgb-range-input { width: 100%; height: 34px; margin: 0; opacity: 0; cursor: pointer; position: absolute; top: 0; left: 0; z-index: 5; }
+    .rgb-thumb-indicator { position: absolute; top: -4px; width: 18px; height: 38px; margin-left: -9px; border-radius: 8px; border: 3px solid #fff; box-shadow: 0 0 8px rgba(0,0,0,0.8); pointer-events: none; left: 57%; }
+    .rgb-preview-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .rgb-preview-swatch { width: 34px; height: 34px; border-radius: 10px; border: 2px solid #fff; margin-right: 10px; }
+
+    .ctrl-row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    .ctrl-btn { background-color: #1c283b; color: #f2f6fc; border: 1px solid #2c3d57; border-radius: 12px; padding: 10px 14px; margin-right: 8px; margin-bottom: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .ctrl-btn.primary { background-color: #2ea8ff; background-color: var(--accent); border-color: #2ea8ff; border-color: var(--accent); color: #fff; }
+    .btn-danger { background-color: #e53935; border: 1px solid #e53935; color: #fff; border-radius: 10px; padding: 7px 13px; font-weight: 700; cursor: pointer; }
+    .field-input { background-color: #0c111a; color: #f2f6fc; border: 1px solid #2a3a52; border-radius: 10px; padding: 9px 12px; margin-right: 8px; margin-bottom: 8px; }
+
+    .stations-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 8px; }
+    .station-tile { background-color: #1b2638; color: #f2f6fc; border: 1px solid #2a3a52; border-radius: 14px; padding: 12px 15px; margin-right: 8px; margin-bottom: 8px; cursor: pointer; text-align: left; min-width: 165px; }
+    .station-tile.playing { background-color: #2ea8ff; background-color: var(--accent); border-color: #fff; color: #fff; }
+    .station-freq { display: block; font-size: 12px; color: #2ea8ff; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
+    .station-tile.playing .station-freq { color: rgba(255,255,255,0.92); }
+
+    .yt-tip-box { background-color: #192930; border-left: 4px solid #22c55e; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .yt-item { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; background-color: #1a2434; border: 1px solid #29384f; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .yt-thumb { width: 124px; height: 70px; object-fit: cover; border-radius: 8px; margin-right: 12px; background-color: #000; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .yt-link-btn { display: inline-block; background-color: #2ea8ff; background-color: var(--accent); color: #fff; text-decoration: none; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-right: 8px; margin-top: 6px; }
+    #yt-player-slot iframe { width: 100%; max-width: 560px; height: 315px; border: 0; border-radius: 12px; background: #000; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-weight: 700; font-size: 13px; color: #b5c4d9; margin-bottom: 6px; }
+    .swatch-btn { border: 2px solid transparent; border-radius: 12px; padding: 8px 13px; margin-right: 8px; margin-bottom: 8px; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .utility-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; background-color: #1b2638; padding: 8px 12px; border-radius: 10px; margin-bottom: 6px; max-width: 480px; }
+    .small-btn { background-color: #0e141f; color: #f2f6fc; border: 1px solid #2c3d57; border-radius: 8px; padding: 5px 10px; margin-left: 4px; cursor: pointer; font-weight: 700; }
+
+    .modal-backdrop { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(0,0,0,0.78); z-index: 5000; padding: 24px; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+    .modal-backdrop.visible { display: -webkit-flex; display: flex; }
+    .modal-box { background-color: #151f2e; border: 1px solid #334866; border-radius: 18px; padding: 20px; max-width: 520px; width: 100%; color: #f2f6fc; }
+
+    /* OVERLAY CENTRAL GIGANTE DE ALARME DO TIMER */
+    .alarm-center-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(15, 6, 8, 0.88);
+      z-index: 8888;
+      padding: 20px;
+      -webkit-align-items: center;
+      align-items: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+    }
+    .alarm-center-modal.visible {
+      display: -webkit-flex;
+      display: flex;
+    }
+    .alarm-center-card {
+      background-color: #1b1116;
+      border: 3px solid #ef4444;
+      border-radius: 28px;
+      padding: 28px 24px;
+      max-width: 500px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(239, 68, 68, 0.55);
+    }
+    .alarm-center-title {
+      font-size: 30px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 8px 0;
+      letter-spacing: 0.5px;
+    }
+    .alarm-center-names {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fca5a5;
+      margin: 0 0 22px 0;
+    }
+    .btn-giant-stop {
+      display: block;
+      width: 100%;
+      min-height: 118px;
+      background-color: #ef4444;
+      background-image: -webkit-linear-gradient(145deg, #ff5252 0%, #c62828 100%);
+      background-image: linear-gradient(145deg, #ff5252 0%, #c62828 100%);
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      border-radius: 22px;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(229, 57, 53, 0.65);
+      -webkit-animation: pulseAlert 0.7s infinite alternate;
+      animation: pulseAlert 0.7s infinite alternate;
+    }
+
+    .sleep-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: #000; color: #cfd8e3; z-index: 9999; cursor: pointer; }
+    .sleep-overlay.active { display: block; }
+    .sleep-floating-box { position: absolute; top: 28%; left: 18%; text-align: center; padding: 16px; -webkit-transition: top 1.2s ease, left 1.2s ease; transition: top 1.2s ease, left 1.2s ease; }
+    .sleep-clock { font-size: 68px; font-weight: 200; letter-spacing: 2px; color: #e6edf7; }
+    .sleep-date { font-size: 18px; color: #8496ae; margin-top: 4px; }
+    .sleep-weather { font-size: 20px; color: #2ea8ff; color: var(--accent); margin-top: 10px; font-weight: 600; }
+    .sleep-hint { font-size: 12px; color: #465366; margin-top: 16px; }
+
+    @media (max-width: 760px) {
+      .hub-frame { -webkit-flex-direction: column; flex-direction: column; }
+      .sidebar-nav { width: 100%; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; padding: 10px 10px 0 10px; border-right: none; border-bottom: 1px solid #223044; }
+      .nav-item { width: 31%; margin-right: 2%; margin-bottom: 8px; }
+      .tile-col, .tile-col.wide, .tile-col.half { width: 50%; }
+      .conv-history-col { width: 100%; margin-bottom: 10px; }
+    }
+    @media (max-width: 500px) {
+      .nav-item { width: 48%; }
+      .tile-col, .tile-col.wide, .tile-col.half { width: 100%; }
+    }
+  </style>
+  <style id="dynamic-theme-fallback"></style>
+</head>
+<body>
+
+  <!-- ==================== 1. BARRA SUPERIOR FIXA ==================== -->
+  <div class="topbar" id="topbar">
+    <div class="topbar-main">
+      <div class="brand-title">
+        <span class="brand-dot"></span>
+        <span>Smart Kitchen • Recife</span>
+      </div>
+
+      <div class="top-status-right">
+        <div class="status-pill duck-pill" id="ducking-indicator" title="Volume da Rádio/YouTube reduzido temporariamente">
+          <span>Vol. Baixo (Voz/Alarme)</span>
+        </div>
+
+        <div class="status-pill home-pill" id="pill-go-home" title="Painel Favoritos">
+          <svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px;margin-right:5px;"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+          <span>Favoritos</span>
+        </div>
+
+        <div class="status-pill" id="weather-box" style="cursor:pointer;" title="Clima em Recife (Toque para atualizar)">
+          <span class="top-weather-temp" id="weather-temp">--°C</span>
+          <span id="weather-desc">Recife</span>
+        </div>
+
+        <div class="status-pill">
+          <span class="top-clock-num" id="clock-time">--:--</span>
+        </div>
+
+        <div class="status-pill action-pill" id="btn-fullscreen" title="Modo Tela Cheia">
+          <svg class="ico" viewBox="0 0 24 24" style="width:19px;height:19px;"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        </div>
+
+        <div class="status-pill action-pill" id="btn-sleep-now" title="Modo Descanso Escuro">
+          <svg class="ico" viewBox="0 0 24 24" style="width:19px;height:19px;"><path d="M12.3 4.9c.4-.2.6-.7.4-1.1-.2-.4-.7-.6-1.1-.4C7.2 5.4 4.5 9.8 5.3 14.6c.8 4.8 5 8.4 9.9 8.4 3.7 0 7.1-2 8.8-5.3.2-.4.1-.9-.3-1.1-.4-.2-.9-.1-1.1.3-1.4 2.7-4.2 4.4-7.3 4.4-4.1 0-7.6-3-8.3-7-.6-4 1.6-7.8 5.3-9.4z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="alarm-banner" id="alarm-banner">
+      <span id="alarm-banner-text">ALARME DISPARADO!</span>
+      <button type="button" class="btn-danger" id="btn-silence-all" style="background:#ffffff;color:#c62828;">SILENCIAR</button>
+    </div>
+
+    <div class="timers-strip" id="timers-strip"></div>
+  </div>
+
+  <!-- ==================== CORPO SMART DISPLAY ==================== -->
+  <div class="hub-frame" id="hub-frame">
+
+    <!-- MENU LATERAL COM ÍCONES GRANDES -->
+    <div class="sidebar-nav" id="nav-tabs"></div>
+
+    <!-- PALCO PRINCIPAL -->
+    <div class="main-stage">
+
+      <!-- BARRA HERO DE VOZ / DITADO -->
+      <div class="voice-hero">
+        <div class="greeting-col">
+          <button type="button" class="orb-btn" id="btn-focus-speak" title="Toque para falar com a IA">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20H8c-.55 0-1 .45-1 1s.45 1 1 1h8c.55 0 1-.45 1-1s-.45-1-1-1h-3v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+          </button>
+          <div>
+            <h1 class="greeting-title" id="hero-greeting">Olá, Família.</h1>
+            <p class="greeting-sub">Como <strong id="ai-name-hero">Chef Aurora</strong> pode ajudar hoje?</p>
+          </div>
+        </div>
+
+        <div class="command-form-col">
+          <form id="command-form" action="javascript:void(0);">
+            <div class="cmd-input-group">
+              <input
+                type="text"
+                id="cmd-input"
+                class="cmd-input"
+                autocomplete="off"
+                autocorrect="on"
+                placeholder="Ex: 'toca Rádio Olinda', 'timer 1h 20m assado', 'anota tapioca na lista'..."
+              >
+              <button type="submit" class="btn-send-pill" id="btn-send-cmd">Enviar</button>
+            </div>
+          </form>
+          <div class="dictation-bar">
+            <span class="cmd-hint-line" id="cmd-status">
+              Toque na esfera colorida para usar o microfone do teclado iPad.
+            </span>
+            <button type="button" class="continuous-toggle" id="btn-continuous-dictation">
+              Ditado Contínuo: OFF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 1: FAVORITOS ==================== -->
+      <div class="tab-pane active" id="pane-painel">
+        <div class="tiles-grid">
+
+          <!-- Tile 1: Relógio -->
+          <div class="tile-col">
+            <div class="smart-tile clock-widget" id="tile-clock-card">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title" id="tile-weekday">Recife</div>
+                  <div class="tile-state" id="clock-date">--</div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm.5 5v5.25l4.5 2.67-.75 1.23L11 13V7h1.5z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <div class="tile-big-val" id="tile-big-clock">--:--</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 2: Clima Recife Detalhado -->
+          <div class="tile-col">
+            <div class="smart-tile thermo" id="tile-weather-card">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title" id="tile-weather-city">Recife, PE</div>
+                  <div class="tile-state" id="tile-weather-desc">Carregando clima...</div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <div class="tile-big-val" id="tile-weather-temp">--°</div>
+                <span style="font-size:11px;opacity:0.9;" id="tile-weather-extra">Sensação --°</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 3: CRIAR TIMER (Leva direto para a Aba Timers com Hora, Min e Seg!) -->
+          <div class="tile-col">
+            <div class="smart-tile lit" id="tile-go-timers">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title">Criar Timer</div>
+                  <div class="tile-state" id="tile-timers-sub">Horas • Minutos • Segundos</div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <div class="tile-big-val" style="font-size:24px;" id="tile-timers-count">+ Novo</div>
+                <span style="font-size:12px;font-weight:700;">Abrir Timers &raquo;</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 4 (Largo): RÁDIO & FAIXAS COM PLAY/PAUSE, PRÓXIMA RÁDIO E PRÓXIMA FAIXA DIRETO NOS FAVORITOS -->
+          <div class="tile-col wide">
+            <div class="smart-tile" id="tile-radio-card">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title" id="tile-radio-title">Nova Brasil FM Recife (94.3)</div>
+                  <div class="tile-state" id="tile-radio-sub">Rádio parada • Use os controles rápidos abaixo</div>
+                </div>
+                <div class="tile-icon-badge" id="tile-open-midia" title="Abrir catálogo completo de rádios">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                </div>
+              </div>
+
+              <div class="mini-media-bar">
+                <button type="button" class="mini-ctrl-btn" id="fav-radio-playpause">
+                  &#9654; Tocar Rádio
+                </button>
+                <button type="button" class="mini-ctrl-btn" id="fav-radio-next">
+                  Próxima Rádio &raquo;
+                </button>
+                <button type="button" class="mini-ctrl-btn" id="fav-spotify-playpause">
+                  Spotify Play/Pause
+                </button>
+                <button type="button" class="mini-ctrl-btn" id="fav-spotify-next">
+                  Próxima Faixa &raquo;|
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 5: Lista de Compras & Despensa Inteligente (Novo Recurso!) -->
+          <div class="tile-col">
+            <div class="smart-tile" id="tile-go-lista">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title">Lista de Compras</div>
+                  <div class="tile-state" id="tile-lista-sub">Despensa da Cozinha</div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <div class="tile-big-val" style="font-size:26px;" id="tile-lista-count">0 itens</div>
+                <span style="font-size:12px;font-weight:700;" class="accent-text">Abrir Lista &raquo;</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 6 (Largo): Resumo Conversas Assistente IA -->
+          <div class="tile-col wide">
+            <div class="smart-tile" id="tile-ai-preview">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title">Conversas com <span id="tile-ai-name">Chef Aurora</span></div>
+                  <div class="tile-state" id="tile-ai-snippet" style="margin-top:6px;line-height:1.38;max-height:54px;overflow:hidden;">
+                    Toque aqui para abrir suas conversas salvas, receitas e dicas culinárias.
+                  </div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14l4-4h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <span style="font-size:12px;color:#6ee7b7;font-weight:700;" id="tile-ai-status">Gemini Conectado</span>
+                <span style="font-size:12px;color:#96a9c4;">Ver conversas &raquo;</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tile 7: Rádio Olinda 105.3 1-Toque Direto -->
+          <div class="tile-col">
+            <div class="smart-tile" id="tile-quick-olinda">
+              <div class="tile-top">
+                <div>
+                  <div class="tile-title">Rádio Olinda</div>
+                  <div class="tile-state">105.3 FM • Ao Vivo</div>
+                </div>
+                <div class="tile-icon-badge">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M3.24 6.15C2.51 6.43 2 7.17 2 8v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2H8.3l8.26-3.34L15.88 1 3.24 6.15zM7 20c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm13-8h-2v-2h-2v2H4V8h16v4z"/></svg>
+                </div>
+              </div>
+              <div class="tile-bottom">
+                <span style="font-size:14px;font-weight:700;" class="accent-text">&#9654; Sintonizar 105.3</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 2: NOVA ABA DEDICADA DE TIMERS (HORA : MIN : SEG) ==================== -->
+      <div class="tab-pane" id="pane-timers">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Novo Timer (Horas, Minutos e Segundos)</span>
+            <span class="badge ok">Simultâneos</span>
+          </h2>
+
+          <div style="text-align:center;margin-bottom:8px;">
+            <input
+              type="text"
+              id="hms-timer-name"
+              class="field-input"
+              placeholder="Nome do preparo (ex: Bolo de Rolo, Carne de Panela, Arroz)"
+              style="width:100%;max-width:420px;text-align:center;font-size:17px;"
+            >
+          </div>
+
+          <div class="hms-builder">
+            <!-- Horas -->
+            <div class="hms-wheel">
+              <div class="hms-label">Horas</div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-hours" data-hms-delta="1">+</button>
+              <div><input type="number" id="hms-hours" class="hms-num-input" min="0" max="47" value="0"></div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-hours" data-hms-delta="-1">&minus;</button>
+            </div>
+
+            <span class="hms-colon">:</span>
+
+            <!-- Minutos -->
+            <div class="hms-wheel">
+              <div class="hms-label">Minutos</div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-mins" data-hms-delta="1">+</button>
+              <div><input type="number" id="hms-mins" class="hms-num-input" min="0" max="59" value="10"></div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-mins" data-hms-delta="-1">&minus;</button>
+            </div>
+
+            <span class="hms-colon">:</span>
+
+            <!-- Segundos -->
+            <div class="hms-wheel">
+              <div class="hms-label">Segundos</div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-secs" data-hms-delta="5">+5</button>
+              <div><input type="number" id="hms-secs" class="hms-num-input" min="0" max="59" value="0"></div>
+              <button type="button" class="hms-step-btn" data-hms-target="hms-secs" data-hms-delta="-5">&minus;5</button>
+            </div>
+          </div>
+
+          <div style="text-align:center;margin-top:8px;">
+            <button type="button" class="ctrl-btn primary" id="btn-start-hms-timer" style="font-size:17px;padding:12px 28px;">
+              &#9654; Iniciar Timer Agora
+            </button>
+            <button type="button" class="ctrl-btn" id="btn-zero-hms" style="padding:12px 16px;">
+              Zerar Campos
+            </button>
+          </div>
+
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid #243247;">
+            <div class="form-label">Timers Rápidos de Cozinha (1 Toque):</div>
+            <div class="ctrl-row">
+              <button type="button" class="ctrl-btn" data-quick-timer="Café / Chá|180">Café (3m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Ovo Cozido|420">Ovos (7m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Macarrão|600">Massa (10m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Airfryer|720">Airfryer (12m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Arroz|900">Arroz (15m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Pressão Feijão|1500">Feijão (25m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Forno Bolo|2400">Forno Bolo (40m)</button>
+              <button type="button" class="ctrl-btn" data-quick-timer="Assado Lento|5400">Assado (1h 30m)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title"><span>Timers em Andamento</span></h3>
+          <div id="timers-full-list">
+            <div style="color:#8b9bb4;font-size:14px;">Nenhum timer rodando no momento.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 3: ASSISTENTE IA & CONVERSAS ==================== -->
+      <div class="tab-pane" id="pane-assistente">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Assistente: <strong id="ai-name-display">Chef Aurora</strong></span>
+            <span class="badge" id="ai-engine-badge">Sincronizando...</span>
+          </h2>
+
+          <div class="conv-layout">
+            <div class="conv-history-col">
+              <button type="button" class="ctrl-btn primary" id="btn-new-conv" style="width:100%;margin-bottom:10px;">
+                + Nova Conversa
+              </button>
+              <div class="form-label" style="margin-bottom:6px;">Conversas Salvas:</div>
+              <div id="conv-list-box"></div>
+            </div>
+
+            <div class="conv-chat-col">
+              <div class="chat-thread" id="chat-thread">
+                <div class="chat-bubble ia">Carregando conversa...</div>
+              </div>
+              <div class="suggestions-strip" id="ai-suggestions-strip"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 4: RÁDIO (RECIFE & OLINDA) & SPOTIFY ==================== -->
+      <div class="tab-pane" id="pane-midia">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Rádios de Recife, Olinda &amp; Brasil</span>
+            <span class="badge" id="radio-status-badge">Desligada</span>
+          </h2>
+
+          <div class="ctrl-row">
+            <button type="button" class="ctrl-btn" id="btn-radio-prev">&laquo; Anterior</button>
+            <button type="button" class="ctrl-btn primary" id="btn-radio-toggle">&#9654; Tocar / Pausar</button>
+            <button type="button" class="ctrl-btn" id="btn-radio-next">Próxima Rádio &raquo;</button>
+            <button type="button" class="ctrl-btn" id="btn-radio-stop">&#9632; Desligar</button>
+            <button type="button" class="ctrl-btn" id="btn-restore-recife-radios" title="Carrega Nova Brasil Recife e Rádio Olinda">Restaurar Rádios Recife</button>
+          </div>
+
+          <div style="font-size:13px;color:#9cb0cc;margin:4px 0 10px 0;" id="radio-now-playing">
+            Toque em Nova Brasil FM Recife (94.3), Rádio Olinda (105.3) ou outra estação abaixo.
+          </div>
+
+          <audio id="radio-audio" preload="none" controls style="width:100%;max-width:420px;height:36px;margin-bottom:10px;"></audio>
+
+          <div class="stations-grid" id="stations-grid"></div>
+
+          <div style="margin-top:12px;padding-top:12px;border-top:1px solid #243247;">
+            <div class="form-label">Adicionar Outra Rádio ao Catálogo:</div>
+            <div class="ctrl-row">
+              <input type="text" id="new-radio-name" class="field-input" placeholder="Nome da Rádio" style="width:170px;">
+              <input type="text" id="new-radio-freq" class="field-input" placeholder="Freq (98.5)" style="width:115px;">
+              <input type="text" id="new-radio-url" class="field-input" placeholder="URL Stream MP3/AAC" style="width:230px;">
+              <button type="button" class="ctrl-btn primary" id="btn-add-station">Salvar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>Controle de Faixas do Spotify</span>
+            <span class="badge" id="spotify-badge">Spotify API</span>
+          </h2>
+          <div class="ctrl-row">
+            <button type="button" class="ctrl-btn" data-spotify-act="anterior">|&laquo; Anterior</button>
+            <button type="button" class="ctrl-btn primary" data-spotify-act="tocar">&#9654; Tocar</button>
+            <button type="button" class="ctrl-btn" data-spotify-act="pausar">&#10074;&#10074; Pausar</button>
+            <button type="button" class="ctrl-btn" data-spotify-act="proxima">Próxima Faixa &raquo;|</button>
+          </div>
+          <div style="font-size:13px;color:#8b9bb4;" id="spotify-status-msg">
+            Controle por botão ou comando de voz.
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 5: LISTA DE COMPRAS & DESPENSA (NOVO!) ==================== -->
+      <div class="tab-pane" id="pane-lista">
+        <div class="card">
+          <h2 class="card-title">
+            <span>Lista de Compras &amp; Despensa Inteligente</span>
+            <span class="badge ok">Integrada à IA</span>
+          </h2>
+          <p style="font-size:13px;color:#93a7c4;margin:0 0 10px 0;">
+            Adicione itens abaixo ou peça por voz: <em>"anota goma de tapioca, ovos e café na lista de compras"</em> (ou peça para a IA jogar os ingredientes de uma receita direto para cá!).
+          </p>
+
+          <div class="ctrl-row">
+            <input type="text" id="shop-new-input" class="field-input" placeholder="Ex: Queijo coalho, Manteiga de garrafa..." style="-webkit-flex:1;flex:1;min-width:200px;">
+            <button type="button" class="ctrl-btn primary" id="btn-shop-add">+ Adicionar</button>
+            <button type="button" class="ctrl-btn" id="btn-shop-clear-done">Limpar Marcados</button>
+          </div>
+
+          <div id="shop-list-container" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 6: YOUTUBE SOB DEMANDA ==================== -->
+      <div class="tab-pane" id="pane-youtube">
+        <div class="card">
+          <h2 class="card-title">
+            <span>YouTube Sob Demanda (Leve p/ 512MB RAM)</span>
+            <span class="badge" id="yt-ram-badge">RAM Livre (Sem iframe)</span>
+          </h2>
+
+          <div class="ctrl-row" style="margin-bottom:10px;">
+            <input type="text" id="yt-direct-input" class="field-input" placeholder="Buscar receita em vídeo..." style="-webkit-flex:1;flex:1;min-width:200px;">
+            <button type="button" class="ctrl-btn primary" id="btn-yt-search">Buscar Vídeo</button>
+          </div>
+
+          <div class="yt-tip-box" id="yt-ai-tip" style="display:none;"></div>
+          <div id="yt-player-slot" style="margin-bottom:12px;"></div>
+          <div id="yt-results-list">
+            <div style="color:#8b9bb4;font-size:14px;">
+              Nenhum player carregado antes de pedir. Peça um vídeo para a IA ou busque acima!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAINEL 7: AJUSTES (BARRA RGB) ==================== -->
+      <div class="tab-pane" id="pane-ajustes">
+        <div class="card">
+          <h2 class="card-title"><span>Personalização RGB &amp; Ajustes</span></h2>
+
+          <div class="form-group">
+            <label class="form-label">Barra RGB — Arraste para escolher qualquer tom:</label>
+            <div class="rgb-bar-wrap">
+              <div class="rgb-spectrum-track">
+                <div class="rgb-thumb-indicator" id="rgb-thumb"></div>
+                <input type="range" min="0" max="360" value="205" class="rgb-range-input" id="rgb-hue-slider">
+              </div>
+              <div class="rgb-preview-row">
+                <div class="rgb-preview-swatch" id="rgb-preview-swatch"></div>
+                <span style="font-size:13px;color:#c2d2e8;">Cor ativa: <strong id="rgb-hex-label">#2EA8FF</strong></span>
+              </div>
+            </div>
+
+            <div class="ctrl-row" id="theme-swatches" style="margin-top:10px;">
+              <button type="button" class="swatch-btn" data-hue="205" style="background:#2ea8ff;">Azul Smart</button>
+              <button type="button" class="swatch-btn" data-hue="22" style="background:#ff7a2f;">Terracota</button>
+              <button type="button" class="swatch-btn" data-hue="155" style="background:#1fa971;">Esmeralda</button>
+              <button type="button" class="swatch-btn" data-hue="272" style="background:#8b5cf6;">Violeta</button>
+              <button type="button" class="swatch-btn" data-hue="332" style="background:#e13b85;">Magenta</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-ai-name">Nome da Assistente IA:</label>
+            <div class="ctrl-row">
+              <input type="text" id="setting-ai-name" class="field-input" maxlength="40" style="width:240px;">
+              <button type="button" class="ctrl-btn primary" id="btn-save-ai-name">Salvar Nome</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="setting-sleep-timeout">Modo Descanso Escuro (Inatividade):</label>
+            <select id="setting-sleep-timeout" class="field-input" style="width:240px;">
+              <option value="0">Desativado</option>
+              <option value="60">1 minuto</option>
+              <option value="180">3 minutos</option>
+              <option value="300">5 minutos</option>
+              <option value="600">10 minutos</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Reordenar ou Ocultar Menu Lateral:</label>
+            <div id="utilities-config-list"></div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid #243247;">
+            <label class="form-label">Preparar este iPad (iOS 9.3.6) para Nuvem HTTPS (Render / Let's Encrypt):</label>
+            <p style="font-size:12px;color:#93a7c4;margin:0 0 10px 0;line-height:1.45;">
+              Antes de acessar o link da nuvem no iPad, toque no botão abaixo 1 única vez e confirme em <strong>Instalar</strong> nos Ajustes do iPad. Isso atualiza o certificado raiz oficial <em>ISRG Root X1</em> no iOS 9.3.6 para abrir sites HTTPS modernos sem erro!
+            </p>
+            <a href="/api/ios9-cert" class="yt-link-btn" style="padding:10px 16px;font-size:14px;">
+              Instalar Certificado HTTPS p/ iOS 9.3.6
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL CENTRAL GIGANTE PARA PARAR O TIMER QUANDO ZERAR -->
+  <div class="alarm-center-modal" id="alarm-center-modal">
+    <div class="alarm-center-card">
+      <div class="alarm-center-title">TEMPO ESGOTADO!</div>
+      <div class="alarm-center-names" id="alarm-center-names">Timer finalizado</div>
+      <button type="button" class="btn-giant-stop" id="btn-giant-stop">
+        PARAR ALARME
+      </button>
+      <div style="font-size:13px;color:#cbd5e1;margin-top:14px;">
+        A rádio foi pausada e voltará a tocar assim que você parar o alarme.
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TELA CHEIA iOS 9.3.6 -->
+  <div class="modal-backdrop" id="fullscreen-modal">
+    <div class="modal-box">
+      <h3 style="margin:0 0 10px 0;font-size:19px;">Tela Cheia 100% no iPad (iOS 9.3.6)</h3>
+      <ol style="font-size:14px;line-height:1.65;padding-left:20px;margin:0 0 14px 0;color:#e5eefb;">
+        <li>No topo do Safari, toque no ícone <strong>Compartilhar</strong> (quadradinho com seta para cima).</li>
+        <li>Escolha <strong>"Adicionar à Tela de Início"</strong> e toque em <strong>Adicionar</strong>.</li>
+        <li>Abra pelo novo ícone <strong>Kitchen Hub</strong> na tela inicial do iPad para rodar sem barras do Safari!</li>
+      </ol>
+      <button type="button" class="ctrl-btn primary" id="btn-close-fs-modal" style="width:100%;">Fechar</button>
+    </div>
+  </div>
+
+  <!-- MODO DESCANSO ESCURO -->
+  <div class="sleep-overlay" id="sleep-overlay">
+    <div class="sleep-floating-box" id="sleep-floating-box">
+      <div class="sleep-clock" id="sleep-clock">--:--</div>
+      <div class="sleep-date" id="sleep-date">--</div>
+      <div class="sleep-weather" id="sleep-weather">--°C • Recife</div>
+      <div class="sleep-hint">Toque na tela para acordar</div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ESTRITAMENTE ES5 PURO ==================== -->
+  <script>
+  (function () {
+    'use strict';
+
+    var MENU_ICONS = {
+      painel: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
+      timers: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>',
+      assistente: '<svg class="ico" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14l4-4h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 9H7v-2h5v2zm5-4H7V6h10v2z"/></svg>',
+      midia: '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>',
+      lista: '<svg class="ico" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+      youtube: '<svg class="ico" viewBox="0 0 24 24"><path d="M10 15l5.19-3L10 9v6zm11.56-7.83c.13.47.22 1.1.28 1.9.07.8.1 1.49.1 2.09L22 12c0 2.19-.16 3.8-.44 4.83-.25.9-.83 1.48-1.73 1.73-.47.13-1.33.22-2.65.28-1.3.07-2.49.1-3.59.1L12 19c-4.19 0-6.8-.16-7.83-.44-.9-.25-1.48-.83-1.73-1.73-.13-.47-.22-1.1-.28-1.9-.07-.8-.1-1.49-.1-2.09L2 12c0-2.19.16-3.8.44-4.83.25-.9.83-1.48 1.73-1.73.47-.13 1.33-.22 2.65-.28 1.3-.07 2.49-.1 3.59-.1L12 5c4.19 0 6.8.16 7.83.44.9.25 1.48.83 1.73 1.73z"/></svg>',
+      ajustes: '<svg class="ico" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>'
+    };
+
+    var DEFAULT_UTILITIES = [
+      { id: 'painel', titulo: 'Favoritos', sub: 'Painel Recife', visivel: true },
+      { id: 'timers', titulo: 'Timers', sub: 'Hora • Min • Seg', visivel: true },
+      { id: 'assistente', titulo: 'Assistente IA', sub: 'Conversas Salvas', visivel: true },
+      { id: 'midia', titulo: 'Rádio & Música', sub: 'Recife & Spotify', visivel: true },
+      { id: 'lista', titulo: 'Lista Compras', sub: 'Despensa', visivel: true },
+      { id: 'youtube', titulo: 'YouTube', sub: 'Vídeos leves', visivel: true },
+      { id: 'ajustes', titulo: 'Ajustes', sub: 'Barra RGB & Tela', visivel: true }
+    ];
+
+    var appState = {
+      abaAtual: 'painel',
+      sidebarRecolhida: false,
+      hueCor: 205,
+      ditadoContinuo: false,
+      sleepTimeoutSeg: 180,
+      utilidades: DEFAULT_UTILITIES.slice(),
+      ultimaInteracaoMs: new Date().getTime(),
+      emModoDescanso: false,
+      timersServidor: [],
+      listaCompras: [],
+      offsetServidorMs: 0,
+      radioServidor: { tocando: false, indiceAtual: 0, estacoes: [] },
+      spotifyTocandoLocal: false,
+      audioDesbloqueado: false,
+      indiceStreamTocandoLocal: -1,
+      autoSendTimer: null,
+      ultimoTextoAutoEnviado: '',
+      enviandoComando: false,
+      audioCtx: null,
+      radioGainNode: null,
+      radioMediaSourceCriado: false,
+      duckFalaIA: false,
+      duckAlarmeAtivo: false,
+      duckAtivoAplicado: false,
+      radioPausadaPorDuckIOS: false,
+      ultimoBeepMs: 0,
+      ultimaAssinaturaChat: ''
+    };
+
+    function salvarLocal(chave, valorObj) {
+      try { window.localStorage.setItem(chave, JSON.stringify(valorObj)); } catch (e) {}
+    }
+
+    function lerLocal(chave, padrao) {
+      try {
+        var bruto = window.localStorage.getItem(chave);
+        if (bruto === null || bruto === undefined) return padrao;
+        return JSON.parse(bruto);
+      } catch (e) {
+        return padrao;
+      }
+    }
+
+    function el(id) { return document.getElementById(id); }
+
+    function escaparHtml(str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function apiRequest(metodo, url, corpoObj, callback) {
+      var xhr = new XMLHttpRequest();
+      var sep = url.indexOf('?') === -1 ? '?' : '&';
+      var finalUrl = metodo === 'GET' ? (url + sep + '_t=' + new Date().getTime()) : url;
+
+      xhr.open(metodo, finalUrl, true);
+      xhr.timeout = 25000;
+      if (corpoObj) xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          var dados = null;
+          try { dados = JSON.parse(xhr.responseText); }
+          catch (e) { callback(new Error('JSON inválido'), null); return; }
+          callback(null, dados);
+        } else {
+          callback(new Error('HTTP ' + xhr.status), null);
+        }
+      };
+      xhr.ontimeout = function () { callback(new Error('Timeout'), null); };
+      xhr.onerror = function () { callback(new Error('Rede'), null); };
+
+      if (corpoObj) xhr.send(JSON.stringify(corpoObj));
+      else xhr.send();
+    }
+
+    // ==================== BARRA RGB (HSL -> HEX) ====================
+    function hslParaRgbHex(h, s, l) {
+      var sat = s / 100;
+      var lig = l / 100;
+      var c = (1 - Math.abs(2 * lig - 1)) * sat;
+      var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      var m = lig - c / 2;
+      var r1 = 0, g1 = 0, b1 = 0;
+
+      if (h >= 0 && h < 60) { r1 = c; g1 = x; b1 = 0; }
+      else if (h >= 60 && h < 120) { r1 = x; g1 = c; b1 = 0; }
+      else if (h >= 120 && h < 180) { r1 = 0; g1 = c; b1 = x; }
+      else if (h >= 180 && h < 240) { r1 = 0; g1 = x; b1 = c; }
+      else if (h >= 240 && h < 300) { r1 = x; g1 = 0; b1 = c; }
+      else { r1 = c; g1 = 0; b1 = x; }
+
+      var r = Math.round((r1 + m) * 255);
+      var g = Math.round((g1 + m) * 255);
+      var b = Math.round((b1 + m) * 255);
+
+      function toHex(v) {
+        var hx = Math.max(0, Math.min(255, v)).toString(16);
+        return hx.length === 1 ? '0' + hx : hx;
+      }
+
+      return {
+        hex: '#' + toHex(r) + toHex(g) + toHex(b),
+        rgbaSoft: 'rgba(' + r + ', ' + g + ', ' + b + ', 0.20)'
+      };
+    }
+
+    function aplicarCorPorHue(hue) {
+      var h = Math.max(0, Math.min(360, parseInt(hue, 10) || 0));
+      appState.hueCor = h;
+      salvarLocal('skh_hue_rgb', h);
+
+      var principal = hslParaRgbHex(h, 86, 54);
+      var escuro = hslParaRgbHex(h, 82, 38);
+
+      if (document.documentElement && document.documentElement.style && document.documentElement.style.setProperty) {
+        document.documentElement.style.setProperty('--accent', principal.hex);
+        document.documentElement.style.setProperty('--accent-dark', escuro.hex);
+        document.documentElement.style.setProperty('--accent-soft', principal.rgbaSoft);
+      }
+
+      var cssFallback =
+        '.brand-dot, .nav-item.active .nav-icon-circle, .btn-send-pill, .ctrl-btn.primary, .yt-link-btn, .station-tile.playing, .conv-item-btn.active { background-color: ' + principal.hex + ' !important; }' +
+        '.smart-tile.lit { background-color: ' + principal.hex + ' !important; background-image: -webkit-linear-gradient(145deg, ' + principal.hex + ' 0%, ' + escuro.hex + ' 100%) !important; background-image: linear-gradient(145deg, ' + principal.hex + ' 0%, ' + escuro.hex + ' 100%) !important; }' +
+        '.top-weather-temp, .station-freq, .sleep-weather, .accent-text { color: ' + principal.hex + ' !important; }' +
+        '.station-tile.playing .station-freq { color: #ffffff !important; }' +
+        '.timer-pill, .sug-chip, .shop-check { border-color: ' + principal.hex + ' !important; }' +
+        '.chat-bubble.ia { border-left-color: ' + principal.hex + ' !important; }';
+      el('dynamic-theme-fallback').innerHTML = cssFallback;
+
+      var slider = el('rgb-hue-slider');
+      if (slider && String(slider.value) !== String(h)) slider.value = String(h);
+      el('rgb-thumb').style.left = ((h / 360) * 100) + '%';
+      el('rgb-thumb').style.backgroundColor = principal.hex;
+      el('rgb-preview-swatch').style.backgroundColor = principal.hex;
+      el('rgb-hex-label').innerHTML = principal.hex.toUpperCase();
+    }
+
+    // ==================== ALARME SONORO + AUDIO DUCKING (RÁDIO & YOUTUBE) ====================
+    function conectarGanhoWebAudioRadio() {
+      if (appState.radioMediaSourceCriado) return;
+      try {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!appState.audioCtx) appState.audioCtx = new AudioContextClass();
+        var ctx = appState.audioCtx;
+        if (!ctx.createMediaElementSource) return;
+
+        var audioEl = el('radio-audio');
+        var src = ctx.createMediaElementSource(audioEl);
+        var gain = ctx.createGain();
+        gain.gain.value = appState.duckAtivoAplicado ? 0.14 : 1.0;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        appState.radioGainNode = gain;
+        appState.radioMediaSourceCriado = true;
+      } catch (e) {
+        // Se o WebKit antigo não suportar createMediaElementSource em stream contínuo, usamos fallback de volume/pause suave
+      }
+    }
+
+    function enviarComandoVolumeYouTube(vol0a100) {
+      try {
+        var slot = el('yt-player-slot');
+        if (!slot) return;
+        var iframes = slot.getElementsByTagName('iframe');
+        if (!iframes || iframes.length === 0) return;
+        var win = iframes[0].contentWindow;
+        if (!win || !win.postMessage) return;
+
+        var msgVol = JSON.stringify({ event: 'command', func: 'setVolume', args: [vol0a100] });
+        win.postMessage(msgVol, '*');
+
+        // Em iOS, setVolume dentro de iframe pode ser ignorado pelo hardware: se vol <= 20 pausa temporariamente e retoma em 100
+        if (vol0a100 <= 20) {
+          win.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), '*');
+        } else {
+          win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+        }
+      } catch (e) {}
+    }
+
+    function atualizarDuckingMidia() {
+      var devePausarOuAbaixar = Boolean(appState.duckFalaIA || appState.duckAlarmeAtivo);
+      if (devePausarOuAbaixar === appState.duckAtivoAplicado) return;
+      appState.duckAtivoAplicado = devePausarOuAbaixar;
+
+      var ind = el('ducking-indicator');
+      if (ind) {
+        ind.className = devePausarOuAbaixar ? 'status-pill duck-pill visible' : 'status-pill duck-pill';
+        ind.innerHTML = '<span>' + (appState.duckAlarmeAtivo ? 'Rádio Pausada (Alarme)' : 'Rádio Pausada (Voz)') + '</span>';
+      }
+
+      var audio = el('radio-audio');
+
+      // Pausa a Rádio completamente tanto no Ditado quanto quando o Timer dispara, e retoma sozinho ao finalizar!
+      if (audio) {
+        if (devePausarOuAbaixar) {
+          if (!audio.paused && appState.radioServidor && appState.radioServidor.tocando) {
+            appState.radioPausadaPorDuckIOS = true;
+            try { audio.pause(); } catch (e) {}
+          } else if (appState.radioServidor && appState.radioServidor.tocando) {
+            // Mesmo se estava carregando buffer, marca para retomar ao parar o alarme/fala
+            appState.radioPausadaPorDuckIOS = true;
+          }
+        } else {
+          if (appState.radioPausadaPorDuckIOS && appState.radioServidor && appState.radioServidor.tocando) {
+            appState.radioPausadaPorDuckIOS = false;
+            var idx = appState.radioServidor.indiceAtual || 0;
+            try {
+              audio.src = '/api/radio/stream/' + idx + '?_t=' + new Date().getTime();
+              audio.load();
+              audio.play();
+            } catch (e) {}
+          } else {
+            appState.radioPausadaPorDuckIOS = false;
+          }
+        }
+      }
+
+      // Pausa/retoma também o player do YouTube caso esteja aberto
+      enviarComandoVolumeYouTube(devePausarOuAbaixar ? 0 : 100);
+    }
+
+    function definirDuckingFala(ativo) {
+      appState.duckFalaIA = Boolean(ativo);
+      atualizarDuckingMidia();
+    }
+
+    function definirDuckingAlarme(ativo) {
+      appState.duckAlarmeAtivo = Boolean(ativo);
+      atualizarDuckingMidia();
+    }
+
+    function desbloquearAudioIOS() {
+      if (appState.audioDesbloqueado) return;
+      try {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass && !appState.audioCtx) appState.audioCtx = new AudioContextClass();
+        if (appState.audioCtx && appState.audioCtx.state === 'suspended' && appState.audioCtx.resume) {
+          appState.audioCtx.resume();
+        }
+        conectarGanhoWebAudioRadio();
+        appState.audioDesbloqueado = true;
+      } catch (e) {}
+    }
+
+    // Alarme digital agudo de alta frequência (padrão "BIP-BIP-BIP-BIP" ~2750Hz / 3200Hz de timer de cozinha profissional)
+    function tocarBeepAlarme() {
+      var agora = new Date().getTime();
+      if (agora - appState.ultimoBeepMs < 1050) return;
+      appState.ultimoBeepMs = agora;
+
+      try {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!appState.audioCtx) appState.audioCtx = new AudioContextClass();
+        var ctx = appState.audioCtx;
+        if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+
+        var t0 = ctx.currentTime;
+        // 4 pulsos rápidos em alta frequência (2800 Hz e 3300 Hz) bem audíveis mesmo com exaustor/panela ligada!
+        var tempos = [0, 0.13, 0.26, 0.39];
+        var freqs = [2850, 3250, 2850, 3250];
+
+        for (var p = 0; p < tempos.length; p++) {
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.value = freqs[p];
+          gain.gain.value = 0.32;
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          var ini = t0 + tempos[p];
+          var fim = ini + 0.085;
+          osc.start ? osc.start(ini) : osc.noteOn(ini);
+          osc.stop ? osc.stop(fim) : osc.noteOff(fim);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== PREFERÊNCIAS LOCAIS ====================
+    function carregarPreferenciasLocais() {
+      var hueSalvo = lerLocal('skh_hue_rgb', 205);
+      appState.hueCor = typeof hueSalvo === 'number' ? hueSalvo : 205;
+
+      appState.ditadoContinuo = Boolean(lerLocal('skh_ditado_continuo', false));
+      atualizarBotaoDitadoContinuo();
+
+      var sleepSalvo = lerLocal('skh_sleep_seg', 180);
+      if (typeof sleepSalvo === 'number' && sleepSalvo >= 0) appState.sleepTimeoutSeg = sleepSalvo;
+
+      var utilsSalvas = lerLocal('skh_utilidades_v3', null);
+      if (utilsSalvas && Object.prototype.toString.call(utilsSalvas) === '[object Array]' && utilsSalvas.length === 7) {
+        appState.utilidades = utilsSalvas;
+        garantirAjustesVisivel();
+      }
+
+      var recSalvo = lerLocal('skh_sidebar_recolhida', false);
+      appState.sidebarRecolhida = Boolean(recSalvo);
+      aplicarEstadoVisualSidebar();
+
+      el('setting-sleep-timeout').value = String(appState.sleepTimeoutSeg);
+      aplicarCorPorHue(appState.hueCor);
+      renderizarMenuLateral();
+      renderizarConfigUtilidades();
+    }
+
+    function atualizarBotaoDitadoContinuo() {
+      var btn = el('btn-continuous-dictation');
+      btn.className = appState.ditadoContinuo ? 'continuous-toggle on' : 'continuous-toggle';
+      btn.innerHTML = appState.ditadoContinuo ? 'Ditado Contínuo: ON' : 'Ditado Contínuo: OFF';
+    }
+
+    function garantirAjustesVisivel() {
+      var algum = false;
+      for (var i = 0; i < appState.utilidades.length; i++) {
+        if (appState.utilidades[i].id === 'ajustes') appState.utilidades[i].visivel = true;
+        if (appState.utilidades[i].visivel) algum = true;
+      }
+      if (!algum) appState.utilidades[0].visivel = true;
+    }
+
+    // ==================== NAVEGAÇÃO ====================
+    function limparPlayerYouTubeRAM() {
+      var slot = el('yt-player-slot');
+      if (slot && slot.innerHTML !== '') slot.innerHTML = '';
+      var badge = el('yt-ram-badge');
+      if (badge) badge.innerHTML = 'RAM Livre (Sem iframe)';
+    }
+
+    function trocarAba(idAba) {
+      if (appState.abaAtual === 'youtube' && idAba !== 'youtube') {
+        limparPlayerYouTubeRAM();
+      }
+      appState.abaAtual = idAba;
+
+      var ids = ['painel', 'timers', 'assistente', 'midia', 'lista', 'youtube', 'ajustes'];
+      for (var i = 0; i < ids.length; i++) {
+        var pane = el('pane-' + ids[i]);
+        if (pane) pane.className = ids[i] === idAba ? 'tab-pane active' : 'tab-pane';
+      }
+      renderizarMenuLateral();
+    }
+
+    function obterSubtituloDinamicoMenu(id) {
+      if (id === 'timers') {
+        var qtd = appState.timersServidor ? appState.timersServidor.length : 0;
+        return qtd > 0 ? (qtd + (qtd === 1 ? ' ativo agora' : ' ativos agora')) : 'Hora • Min • Seg';
+      }
+      if (id === 'midia') {
+        if (appState.radioServidor && appState.radioServidor.tocando && appState.radioServidor.estacaoAtual) {
+          return 'No ar: ' + appState.radioServidor.estacaoAtual.frequencia;
+        }
+        return 'Recife & Spotify';
+      }
+      if (id === 'lista') {
+        var pendentes = 0;
+        for (var j = 0; j < appState.listaCompras.length; j++) {
+          if (!appState.listaCompras[j].concluido) pendentes++;
+        }
+        return pendentes + (pendentes === 1 ? ' item pendente' : ' itens pendentes');
+      }
+      for (var i = 0; i < appState.utilidades.length; i++) {
+        if (appState.utilidades[i].id === id) return appState.utilidades[i].sub || '';
+      }
+      return '';
+    }
+
+    function aplicarEstadoVisualSidebar() {
+      var frame = el('hub-frame');
+      if (!frame) return;
+      frame.className = appState.sidebarRecolhida ? 'hub-frame sidebar-collapsed' : 'hub-frame';
+    }
+
+    function alternarRecolhimentoSidebar() {
+      appState.sidebarRecolhida = !appState.sidebarRecolhida;
+      salvarLocal('skh_sidebar_recolhida', appState.sidebarRecolhida);
+      aplicarEstadoVisualSidebar();
+      renderizarMenuLateral();
+    }
+
+    function renderizarMenuLateral() {
+      var container = el('nav-tabs');
+      var iconeSeta = appState.sidebarRecolhida
+        ? '<svg class="ico" viewBox="0 0 24 24" style="width:22px;height:22px;"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>'
+        : '<svg class="ico" viewBox="0 0 24 24" style="width:22px;height:22px;margin-right:6px;"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>';
+
+      var html =
+        '<button type="button" class="sidebar-toggle-btn" data-toggle-sidebar="1" title="Recolher ou expandir menu lateral">' +
+          iconeSeta +
+          '<span class="sidebar-toggle-label">Recolher Menu</span>' +
+        '</button>';
+
+      for (var i = 0; i < appState.utilidades.length; i++) {
+        var u = appState.utilidades[i];
+        if (!u.visivel) continue;
+        var cls = u.id === appState.abaAtual ? 'nav-item active' : 'nav-item';
+        var icone = MENU_ICONS[u.id] || MENU_ICONS.painel;
+        var sub = obterSubtituloDinamicoMenu(u.id);
+        html +=
+          '<button type="button" class="' + cls + '" data-tab-id="' + u.id + '" title="' + escaparHtml(u.titulo) + '">' +
+            '<span class="nav-icon-circle">' + icone + '</span>' +
+            '<span class="nav-text-wrap">' +
+              '<span class="nav-title">' + escaparHtml(u.titulo) + '</span>' +
+              '<span class="nav-sub">' + escaparHtml(sub) + '</span>' +
+            '</span>' +
+          '</button>';
+      }
+      container.innerHTML = html;
+    }
+
+    function renderizarConfigUtilidades() {
+      var lista = el('utilities-config-list');
+      var html = '';
+      for (var i = 0; i < appState.utilidades.length; i++) {
+        var u = appState.utilidades[i];
+        var fixo = u.id === 'ajustes';
+        html +=
+          '<div class="utility-row">' +
+            '<span><strong>' + escaparHtml(u.titulo) + '</strong> ' + (u.visivel ? '(Visível)' : '(Oculto)') + '</span>' +
+            '<div>' +
+              '<button type="button" class="small-btn" data-util-move="up" data-util-idx="' + i + '">&uarr;</button>' +
+              '<button type="button" class="small-btn" data-util-move="down" data-util-idx="' + i + '">&darr;</button>' +
+              (fixo
+                ? '<button type="button" class="small-btn" disabled>Fixo</button>'
+                : '<button type="button" class="small-btn" data-util-toggle="' + i + '">' + (u.visivel ? 'Ocultar' : 'Mostrar') + '</button>') +
+            '</div>' +
+          '</div>';
+      }
+      lista.innerHTML = html;
+    }
+
+    // ==================== RELÓGIO & CLIMA DE RECIFE ====================
+    function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+    function atualizarRelogioUI() {
+      var agora = new Date();
+      var h = agora.getHours();
+      var hh = pad2(h);
+      var mm = pad2(agora.getMinutes());
+
+      var saudacao = 'Boa noite, Família.';
+      if (h >= 5 && h < 12) saudacao = 'Bom dia, Família.';
+      else if (h >= 12 && h < 18) saudacao = 'Boa tarde, Família.';
+
+      var dias = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      var meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      var diaNome = dias[agora.getDay()];
+      var dataCurta = pad2(agora.getDate()) + ' de ' + meses[agora.getMonth()];
+
+      el('hero-greeting').innerHTML = saudacao;
+      el('clock-time').innerHTML = hh + ':' + mm;
+      el('tile-big-clock').innerHTML = hh + ':' + mm;
+      el('tile-weekday').innerHTML = diaNome;
+      el('clock-date').innerHTML = dataCurta;
+      el('sleep-clock').innerHTML = hh + ':' + mm;
+      el('sleep-date').innerHTML = diaNome + ', ' + dataCurta;
+
+      atualizarContagemLocalTimers();
+      verificarInatividadeModoDescanso();
+    }
+
+    function buscarClima() {
+      apiRequest('GET', '/api/clima', null, function (err, dados) {
+        if (err || !dados) return;
+        var cid = dados.cidade || 'Recife';
+        var numTemp = dados.temperatura !== undefined ? dados.temperatura : '--';
+        var descTxt = dados.descricao || 'Tempo bom';
+        var extra = '';
+        if (dados.sensacao !== undefined) extra += 'Sensação ' + dados.sensacao + '°';
+        if (dados.umidade !== undefined) extra += (extra ? ' • ' : '') + 'Umid. ' + dados.umidade + '%';
+
+        el('weather-temp').innerHTML = escaparHtml(numTemp + '°C');
+        el('weather-desc').innerHTML = escaparHtml(cid + ' • ' + descTxt);
+        el('tile-weather-city').innerHTML = escaparHtml(cid + ', PE');
+        el('tile-weather-temp').innerHTML = escaparHtml(numTemp + '°');
+        el('tile-weather-desc').innerHTML = escaparHtml(descTxt);
+        el('tile-weather-extra').innerHTML = escaparHtml(extra || 'Atualizar');
+        el('sleep-weather').innerHTML = escaparHtml(cid + ' • ' + numTemp + '°C (' + descTxt + ')');
+      });
+    }
+
+    // ==================== MODO DESCANSO & TELA CHEIA ====================
+    function registrarInteracaoUsuario() {
+      appState.ultimaInteracaoMs = new Date().getTime();
+      desbloquearAudioIOS();
+      if (appState.emModoDescanso) sairModoDescanso();
+    }
+
+    function entrarModoDescanso() {
+      appState.emModoDescanso = true;
+      limparPlayerYouTubeRAM();
+      deslocarCaixaModoDescanso();
+      el('sleep-overlay').className = 'sleep-overlay active';
+    }
+
+    function sairModoDescanso() {
+      appState.emModoDescanso = false;
+      appState.ultimaInteracaoMs = new Date().getTime();
+      el('sleep-overlay').className = 'sleep-overlay';
+    }
+
+    function deslocarCaixaModoDescanso() {
+      if (!appState.emModoDescanso) return;
+      var box = el('sleep-floating-box');
+      box.style.top = (12 + Math.floor(Math.random() * 52)) + '%';
+      box.style.left = (8 + Math.floor(Math.random() * 44)) + '%';
+    }
+
+    function verificarInatividadeModoDescanso() {
+      if (appState.emModoDescanso || appState.sleepTimeoutSeg <= 0) return;
+      if (verificarSeTemAlarmeLocal()) return;
+      if ((new Date().getTime() - appState.ultimaInteracaoMs) / 1000 >= appState.sleepTimeoutSeg) {
+        entrarModoDescanso();
+      }
+    }
+
+    function acionarTelaCheiaOuGuia() {
+      if (window.navigator && window.navigator.standalone) {
+        alert('O Kitchen Hub já está rodando em Tela Cheia Nativa!');
+        return;
+      }
+      var docEl = document.documentElement;
+      var reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      var exitFs = document.exitFullscreen || document.webkitExitFullscreen;
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (exitFs) exitFs.call(document);
+        return;
+      }
+      if (reqFs) {
+        try { reqFs.call(docEl); return; } catch (e) {}
+      }
+      el('fullscreen-modal').className = 'modal-backdrop visible';
+    }
+
+    // ==================== TIMERS (BARRA SUPERIOR + ABA COMPLETA H:M:S) ====================
+    function formatarHMS(segTotal) {
+      var s = Math.max(0, Math.floor(segTotal));
+      var h = Math.floor(s / 3600);
+      var m = Math.floor((s % 3600) / 60);
+      var r = s % 60;
+      if (h > 0) return pad2(h) + ':' + pad2(m) + ':' + pad2(r);
+      return pad2(m) + ':' + pad2(r);
+    }
+
+    function verificarSeTemAlarmeLocal() {
+      var agoraServidor = new Date().getTime() + appState.offsetServidorMs;
+      for (var i = 0; i < appState.timersServidor.length; i++) {
+        var t = appState.timersServidor[i];
+        var rest = Math.max(0, Math.ceil((t.terminaEmMs - agoraServidor) / 1000));
+        if ((t.disparado || rest === 0) && !t.silenciado) return true;
+      }
+      return false;
+    }
+
+    function atualizarContagemLocalTimers() {
+      var strip = el('timers-strip');
+      var fullList = el('timers-full-list');
+      var timers = appState.timersServidor || [];
+
+      el('tile-timers-count').innerHTML = timers.length > 0 ? (timers.length + (timers.length === 1 ? ' ativo' : ' ativos')) : '+ Novo';
+
+      if (timers.length === 0) {
+        if (strip.innerHTML !== '') strip.innerHTML = '';
+        strip.className = 'timers-strip';
+        el('alarm-banner').className = 'alarm-banner';
+        el('alarm-center-modal').className = 'alarm-center-modal';
+        definirDuckingAlarme(false);
+        fullList.innerHTML = '<div style="color:#8b9bb4;font-size:14px;">Nenhum timer em andamento. Escolha Horas, Minutos e Segundos acima!</div>';
+        return;
+      }
+
+      strip.className = 'timers-strip has-items';
+      var agoraServidor = new Date().getTime() + appState.offsetServidorMs;
+      var htmlStrip = '';
+      var htmlFull = '';
+      var disparadosNomes = [];
+
+      for (var i = 0; i < timers.length; i++) {
+        var t = timers[i];
+        var rest = Math.max(0, Math.ceil((t.terminaEmMs - agoraServidor) / 1000));
+        var zerou = (rest === 0 || t.disparado) && !t.silenciado;
+        if (zerou) disparadosNomes.push(t.nome);
+
+        var pillCls = zerou ? 'timer-pill fired' : 'timer-pill';
+        var txtTempo = zerou ? '00:00!' : formatarHMS(rest);
+
+        htmlStrip +=
+          '<div class="' + pillCls + '" data-open-timers="1">' +
+            '<span class="timer-name">' + escaparHtml(t.nome) + '</span>' +
+            '<span class="timer-count">' + txtTempo + '</span>' +
+            '<button type="button" class="timer-del-btn" data-del-timer="' + escaparHtml(t.id) + '">&times;</button>' +
+          '</div>';
+
+        var rowCls = zerou ? 'active-timer-row fired' : 'active-timer-row';
+        htmlFull +=
+          '<div class="' + rowCls + '">' +
+            '<div>' +
+              '<div style="font-weight:700;font-size:16px;">' + escaparHtml(t.nome) + '</div>' +
+              '<div style="font-size:12px;color:#9bb0cc;">Total: ' + formatarHMS(t.duracaoTotalSeg) + '</div>' +
+            '</div>' +
+            '<div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;">' +
+              '<span class="active-timer-clock">' + txtTempo + '</span>' +
+              '<button type="button" class="small-btn" data-adj-timer="' + escaparHtml(t.id) + '" data-adj-sec="60">+1m</button>' +
+              '<button type="button" class="small-btn" data-adj-timer="' + escaparHtml(t.id) + '" data-adj-sec="-60">&minus;1m</button>' +
+              '<button type="button" class="btn-danger" style="margin-left:8px;" data-del-timer="' + escaparHtml(t.id) + '">Remover</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      strip.innerHTML = htmlStrip;
+      fullList.innerHTML = htmlFull;
+
+      if (disparadosNomes.length > 0) {
+        if (appState.emModoDescanso) sairModoDescanso();
+        definirDuckingAlarme(true); // Pausa Rádio/YouTube enquanto o alarme apita!
+        var listaNomesTxt = escaparHtml(disparadosNomes.join(' • '));
+        el('alarm-banner-text').innerHTML = 'TEMPO ESGOTADO: ' + listaNomesTxt + '!';
+        el('alarm-banner').className = 'alarm-banner visible';
+        el('alarm-center-names').innerHTML = listaNomesTxt;
+        el('alarm-center-modal').className = 'alarm-center-modal visible';
+        tocarBeepAlarme();
+      } else {
+        definirDuckingAlarme(false); // Retoma a Rádio/YouTube assim que o alarme para!
+        el('alarm-banner').className = 'alarm-banner';
+        el('alarm-center-modal').className = 'alarm-center-modal';
+      }
+    }
+
+    // ==================== RÁDIO COM PLAY SÍNCRONO & CONTROLES NOS FAVORITOS ====================
+    function tocarIndiceRadioDiretoNoGesto(idx) {
+      var audio = el('radio-audio');
+      var urlProxy = '/api/radio/stream/' + idx + '?_t=' + new Date().getTime();
+      appState.indiceStreamTocandoLocal = idx;
+      try {
+        audio.pause();
+        audio.src = urlProxy;
+        audio.load();
+        audio.play();
+      } catch (e) {}
+    }
+
+    function pararAudioLocal() {
+      var audio = el('radio-audio');
+      appState.indiceStreamTocandoLocal = -1;
+      try {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+      } catch (e) {}
+    }
+
+    function sincronizarPlayerRadio(radioEstado) {
+      appState.radioServidor = radioEstado;
+      var audio = el('radio-audio');
+      var badge = el('radio-status-badge');
+      var btnToggle = el('btn-radio-toggle');
+      var btnFavPlayPause = el('fav-radio-playpause');
+      var info = el('radio-now-playing');
+      var tileRadio = el('tile-radio-card');
+      var estAtual = radioEstado.estacaoAtual;
+      var idx = radioEstado.indiceAtual || 0;
+
+      if (radioEstado.tocando && estAtual) {
+        badge.className = 'badge ok';
+        badge.innerHTML = 'No Ar: ' + escaparHtml(estAtual.frequencia);
+        tileRadio.className = 'smart-tile lit';
+        el('tile-radio-title').innerHTML = escaparHtml(estAtual.nome + ' (' + estAtual.frequencia + ' FM)');
+
+        if (appState.indiceStreamTocandoLocal !== idx) {
+          appState.indiceStreamTocandoLocal = idx;
+          try {
+            audio.src = '/api/radio/stream/' + idx + '?_t=' + new Date().getTime();
+            audio.play();
+          } catch (e) {}
+        }
+
+        if (audio.paused) {
+          if (appState.duckAtivoAplicado) {
+            el('tile-radio-sub').innerHTML = 'Pausada temporariamente (Alarme / Voz) — Volta já!';
+            btnFavPlayPause.innerHTML = '&#10074;&#10074; Em Espera';
+            btnToggle.innerHTML = '&#10074;&#10074; Em Espera';
+            info.innerHTML = 'Rádio <strong>' + escaparHtml(estAtual.nome) + '</strong> pausada temporariamente pelo Alarme/Voz.';
+          } else {
+            el('tile-radio-sub').innerHTML = 'Selecionada • Toque em Tocar para liberar áudio no iPad';
+            btnFavPlayPause.innerHTML = '&#9654; Tocar Rádio';
+            btnToggle.innerHTML = '&#9654; Liberar Som no iPad';
+            info.innerHTML = 'Estação <strong>' + escaparHtml(estAtual.nome) + '</strong> pronta! Toque em <strong>Liberar Som no iPad</strong>.';
+          }
+        } else {
+          el('tile-radio-sub').innerHTML = 'Ao Vivo em Recife • Tocando agora';
+          btnFavPlayPause.innerHTML = '&#10074;&#10074; Pausar Rádio';
+          btnToggle.innerHTML = '&#10074;&#10074; Pausar Rádio';
+          info.innerHTML = 'No ar: <strong>' + escaparHtml(estAtual.nome) + ' (' + escaparHtml(estAtual.frequencia) + ' FM)</strong>';
+        }
+      } else {
+        badge.className = 'badge';
+        badge.innerHTML = 'Pausada';
+        btnToggle.innerHTML = '&#9654; Tocar Rádio';
+        btnFavPlayPause.innerHTML = '&#9654; Tocar Rádio';
+        info.innerHTML = 'Toque em Nova Brasil Recife (94.3), Rádio Olinda (105.3) ou outra estação.';
+
+        tileRadio.className = 'smart-tile';
+        var nomeParada = estAtual ? (estAtual.nome + ' (' + estAtual.frequencia + ')') : 'Rádio Cozinha Recife';
+        el('tile-radio-title').innerHTML = escaparHtml(nomeParada);
+        el('tile-radio-sub').innerHTML = 'Pausada • Play/Pause e Próxima Rádio ou Faixa abaixo';
+
+        if (!audio.paused || appState.indiceStreamTocandoLocal !== -1) {
+          pararAudioLocal();
+        }
+      }
+
+      renderizarGradeEstacoes(radioEstado);
+      renderizarMenuLateral();
+    }
+
+    function renderizarGradeEstacoes(radioEstado) {
+      var grid = el('stations-grid');
+      var estacoes = radioEstado.estacoes || [];
+      var html = '';
+      for (var i = 0; i < estacoes.length; i++) {
+        var e = estacoes[i];
+        var ativa = radioEstado.tocando && i === radioEstado.indiceAtual;
+        var cls = ativa ? 'station-tile playing' : 'station-tile';
+        html +=
+          '<button type="button" class="' + cls + '" data-station-idx="' + i + '" data-station-target="' + escaparHtml(e.nome) + '">' +
+            '<span class="station-freq">' + escaparHtml(e.frequencia) + ' FM</span>' +
+            '<strong>' + escaparHtml(e.nome) + '</strong>' +
+          '</button>';
+      }
+      grid.innerHTML = html;
+    }
+
+    // ==================== LISTA DE COMPRAS & DESPENSA ====================
+    function renderizarListaCompras(lista) {
+      appState.listaCompras = lista || [];
+      var pendentes = 0;
+      for (var k = 0; k < appState.listaCompras.length; k++) {
+        if (!appState.listaCompras[k].concluido) pendentes++;
+      }
+      el('tile-lista-count').innerHTML = pendentes + (pendentes === 1 ? ' item' : ' itens');
+      el('tile-lista-sub').innerHTML = appState.listaCompras.length > 0
+        ? ('Próx: ' + appState.listaCompras[0].texto)
+        : 'Toque para anotar';
+
+      var box = el('shop-list-container');
+      if (appState.listaCompras.length === 0) {
+        box.innerHTML = '<div style="color:#8b9bb4;font-size:14px;">Lista limpa! Peça para a IA ou adicione acima.</div>';
+        return;
+      }
+
+      var html = '';
+      for (var i = 0; i < appState.listaCompras.length; i++) {
+        var it = appState.listaCompras[i];
+        var cls = it.concluido ? 'shop-item done' : 'shop-item';
+        html +=
+          '<div class="' + cls + '" data-shop-toggle="' + escaparHtml(it.id) + '">' +
+            '<div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;">' +
+              '<span class="shop-check">' + (it.concluido ? '&#10003;' : '') + '</span>' +
+              '<span style="font-size:16px;font-weight:600;">' + escaparHtml(it.texto) + '</span>' +
+            '</div>' +
+            '<button type="button" class="small-btn" data-shop-del="' + escaparHtml(it.id) + '">&times;</button>' +
+          '</div>';
+      }
+      box.innerHTML = html;
+    }
+
+    // ==================== CONVERSAS IA & YOUTUBE ====================
+    function renderizarConversasIA(est) {
+      var conversas = est.conversas || [];
+      var ativa = est.conversaAtiva;
+      var nomeIA = est.nomeIA || 'Chef Aurora';
+
+      var listaHtml = '';
+      for (var i = 0; i < conversas.length; i++) {
+        var c = conversas[i];
+        var cls = (ativa && c.id === ativa.id) ? 'conv-item-btn active' : 'conv-item-btn';
+        listaHtml +=
+          '<button type="button" class="' + cls + '" data-conv-id="' + escaparHtml(c.id) + '">' +
+            '<span>' + escaparHtml(c.titulo) + '</span>' +
+            '<span class="conv-item-meta">' + c.qtdMensagens + ' mensagens</span>' +
+          '</button>';
+      }
+      el('conv-list-box').innerHTML = listaHtml;
+
+      if (ativa && ativa.mensagens) {
+        var assinatura = ativa.id + '_' + ativa.mensagens.length;
+        if (assinatura !== appState.ultimaAssinaturaChat) {
+          appState.ultimaAssinaturaChat = assinatura;
+          var thread = el('chat-thread');
+          var msgHtml = '';
+          for (var m = 0; m < ativa.mensagens.length; m++) {
+            var msg = ativa.mensagens[m];
+            var bCls = msg.papel === 'usuario' ? 'chat-bubble user' : 'chat-bubble ia';
+            var autor = msg.papel === 'usuario' ? 'Você' : nomeIA;
+            msgHtml +=
+              '<div class="' + bCls + '">' +
+                '<span class="bubble-author">' + escaparHtml(autor) + '</span>' +
+                escaparHtml(msg.texto) +
+              '</div>';
+          }
+          thread.innerHTML = msgHtml;
+          thread.scrollTop = thread.scrollHeight;
+        }
+      }
+
+      var sugs = est.sugestoesIA || [];
+      if (sugs.length === 0) {
+        sugs = ['Coloca na Nova Brasil Recife', 'Toca Rádio Olinda 105.3', 'Receita rápida de cuscuz recheado'];
+      }
+      var sugHtml = '';
+      for (var s = 0; s < sugs.length; s++) {
+        sugHtml += '<button type="button" class="sug-chip" data-sug-text="' + escaparHtml(sugs[s]) + '">' + escaparHtml(sugs[s]) + '</button>';
+      }
+      el('ai-suggestions-strip').innerHTML = sugHtml;
+    }
+
+    function renderizarYouTube(yt) {
+      if (!yt || !yt.resultados || yt.resultados.length === 0) return;
+      var tipBox = el('yt-ai-tip');
+      if (yt.dicaIA) {
+        tipBox.style.display = 'block';
+        tipBox.innerHTML = '<strong>Dica da IA:</strong> ' + escaparHtml(yt.dicaIA);
+      } else {
+        tipBox.style.display = 'none';
+      }
+
+      var lista = el('yt-results-list');
+      var html = '';
+      for (var i = 0; i < yt.resultados.length; i++) {
+        var v = yt.resultados[i];
+        html += '<div class="yt-item">';
+        if (v.thumbnail) html += '<img class="yt-thumb" src="' + escaparHtml(v.thumbnail) + '" alt="Vídeo">';
+        html += '<div style="-webkit-flex:1;flex:1;">';
+        html += '<div style="font-weight:700;font-size:15px;margin-bottom:3px;">' + escaparHtml(v.titulo) + '</div>';
+        html += '<div style="font-size:12px;color:#8b9bb4;">' + escaparHtml(v.canal || 'YouTube') + '</div>';
+        html += '<a class="yt-link-btn" href="' + escaparHtml(v.urlNavegador) + '" target="_blank" rel="noopener">Abrir no Navegador</a>';
+        if (v.embedUrl) {
+          html += '<button type="button" class="ctrl-btn" style="padding:7px 11px;margin-top:6px;" data-yt-embed="' + escaparHtml(v.embedUrl) + '">Ver Aqui</button>';
+        }
+        html += '</div></div>';
+      }
+      lista.innerHTML = html;
+    }
+
+    function abrirEmbedYouTubeSobDemanda(embedUrl) {
+      var slot = el('yt-player-slot');
+      slot.innerHTML =
+        '<div style="margin-bottom:8px;"><button type="button" class="ctrl-btn" id="btn-close-yt-embed">Fechar Player (Liberar RAM)</button></div>' +
+        '<iframe src="' + escaparHtml(embedUrl) + '" allowfullscreen></iframe>';
+      el('yt-ram-badge').innerHTML = 'Player Ativo';
+      var btnClose = el('btn-close-yt-embed');
+      if (btnClose) btnClose.onclick = function () { limparPlayerYouTubeRAM(); };
+    }
+
+    // ==================== SINCRONIZAÇÃO GERAL ====================
+    function aplicarEstadoServidor(est) {
+      if (!est) return;
+      if (est.servidorHoraMs) appState.offsetServidorMs = est.servidorHoraMs - new Date().getTime();
+
+      var nomeIA = est.nomeIA || 'Chef Aurora';
+      el('ai-name-display').innerHTML = escaparHtml(nomeIA);
+      el('ai-name-hero').innerHTML = escaparHtml(nomeIA);
+      el('tile-ai-name').innerHTML = escaparHtml(nomeIA);
+      if (document.activeElement !== el('setting-ai-name')) el('setting-ai-name').value = nomeIA;
+
+      var badgeIA = el('ai-engine-badge');
+      if (est.geminiAtivo) {
+        var mod = est.modeloGeminiAtivo || 'Gemini';
+        badgeIA.className = 'badge ok';
+        badgeIA.innerHTML = escaparHtml(mod + ' + Memória');
+        el('tile-ai-status').innerHTML = escaparHtml(mod + ' • Memória Ativa');
+      } else {
+        badgeIA.className = 'badge';
+        badgeIA.innerHTML = 'Fallback Local';
+        el('tile-ai-status').innerHTML = 'Modo Local';
+      }
+
+      if (est.ultimaRespostaIA) {
+        var resumo = est.ultimaRespostaIA.replace(/\s+/g, ' ');
+        if (resumo.length > 135) resumo = resumo.slice(0, 132) + '...';
+        el('tile-ai-snippet').innerHTML = escaparHtml(resumo);
+      }
+
+      renderizarConversasIA(est);
+      renderizarListaCompras(est.listaCompras || []);
+
+      appState.timersServidor = est.timers || [];
+      atualizarContagemLocalTimers();
+
+      if (est.radio) sincronizarPlayerRadio(est.radio);
+
+      if (est.spotify && est.spotify.mensagem) {
+        el('spotify-status-msg').innerHTML = escaparHtml(est.spotify.mensagem);
+        el('spotify-badge').className = est.spotifyConfigurado ? 'badge ok' : 'badge';
+        el('spotify-badge').innerHTML = est.spotifyConfigurado ? 'Spotify Conectado' : 'Sem Token Spotify';
+      }
+
+      if (est.youtube && est.youtube.resultados && est.youtube.resultados.length > 0) {
+        renderizarYouTube(est.youtube);
+      }
+    }
+
+    function buscarEstadoServidor() {
+      apiRequest('GET', '/api/estado', null, function (err, dados) {
+        if (!err && dados) aplicarEstadoServidor(dados);
+      });
+    }
+
+    // ==================== COMANDOS DE VOZ ====================
+    function focarCampoDitado() {
+      var inp = el('cmd-input');
+      inp.value = '';
+      definirDuckingFala(true); // Abaixa o som da rádio/YouTube para o microfone ouvir sua voz limpa!
+      inp.focus();
+      el('btn-focus-speak').className = 'orb-btn listening';
+      el('cmd-status').innerHTML = 'Volume reduzido p/ ouvir você! Fale no microfone do teclado do iPad.';
+    }
+
+    function enviarComandoNatural(textoManual) {
+      var input = el('cmd-input');
+      var texto = (textoManual !== undefined ? textoManual : input.value).replace(/^\s+|\s+$/g, '');
+      if (!texto || appState.enviandoComando) return;
+
+      if (appState.autoSendTimer) {
+        clearTimeout(appState.autoSendTimer);
+        appState.autoSendTimer = null;
+      }
+
+      appState.enviandoComando = true;
+      appState.ultimoTextoAutoEnviado = texto;
+      el('cmd-status').innerHTML = 'Interpretando com ' + escaparHtml(el('ai-name-display').innerHTML) + '...';
+      el('btn-focus-speak').className = 'orb-btn';
+
+      var nomeSalvo = lerLocal('skh_nome_ia', '');
+      var payload = { texto: texto };
+      if (nomeSalvo) payload.nomeIA = nomeSalvo;
+
+      apiRequest('POST', '/api/comando', payload, function (err, resp) {
+        appState.enviandoComando = false;
+        if (!appState.ditadoContinuo) {
+          definirDuckingFala(false); // Restaura o volume da rádio/YouTube assim que o comando termina!
+        }
+        if (err || !resp) {
+          el('cmd-status').innerHTML = 'Falha ao enviar comando. Verifique o Wi-Fi.';
+          return;
+        }
+
+        input.value = '';
+        appState.ultimoTextoAutoEnviado = '';
+        var motor = resp.origem === 'gemini' ? ((resp.estado && resp.estado.modeloGeminiAtivo) || 'Gemini') : 'Fallback';
+        el('cmd-status').innerHTML = 'Executado via ' + escaparHtml(motor) + '!';
+
+        if (resp.estado) aplicarEstadoServidor(resp.estado);
+        if (resp.abaSugerida) trocarAba(resp.abaSugerida);
+
+        if (appState.ditadoContinuo) {
+          setTimeout(function () { focarCampoDitado(); }, 350);
+        }
+      });
+    }
+
+    // ==================== AÇÕES DE RÁDIO REUTILIZÁVEIS ====================
+    function alternarPlayPauseRadioNoGesto() {
+      var audio = el('radio-audio');
+      var estaTocando = appState.radioServidor && appState.radioServidor.tocando && !audio.paused;
+      if (estaTocando) {
+        pararAudioLocal();
+        apiRequest('POST', '/api/radio', { acao: 'desligar' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      } else {
+        var idx = (appState.radioServidor && appState.radioServidor.indiceAtual) || 0;
+        tocarIndiceRadioDiretoNoGesto(idx);
+        apiRequest('POST', '/api/radio', { acao: 'sintonizar', alvo: '' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      }
+    }
+
+    function avancarProximaRadioNoGesto() {
+      var ests = (appState.radioServidor && appState.radioServidor.estacoes) || [];
+      if (ests.length > 0) {
+        var nextIdx = ((appState.radioServidor.indiceAtual || 0) + 1) % ests.length;
+        tocarIndiceRadioDiretoNoGesto(nextIdx);
+      }
+      apiRequest('POST', '/api/radio', { acao: 'proxima' }, function (err, resp) {
+        if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+      });
+    }
+
+    // ==================== REGISTRO DE EVENTOS ES5 ====================
+    function configurarEventos() {
+      document.addEventListener('touchstart', registrarInteracaoUsuario, false);
+      document.addEventListener('click', registrarInteracaoUsuario, false);
+      document.addEventListener('keydown', registrarInteracaoUsuario, false);
+
+      el('sleep-overlay').onclick = sairModoDescanso;
+      el('btn-sleep-now').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        entrarModoDescanso();
+      };
+
+      el('btn-fullscreen').onclick = acionarTelaCheiaOuGuia;
+      el('btn-close-fs-modal').onclick = function () { el('fullscreen-modal').className = 'modal-backdrop'; };
+
+      // Navegação pelos cards dos Favoritos
+      el('pill-go-home').onclick = function () { trocarAba('painel'); };
+      el('weather-box').onclick = function () { buscarClima(); };
+      el('tile-weather-card').onclick = function () { buscarClima(); };
+      el('tile-clock-card').onclick = function () { trocarAba('timers'); };
+      el('tile-go-timers').onclick = function () { trocarAba('timers'); };
+      el('tile-go-lista').onclick = function () { trocarAba('lista'); };
+      el('tile-ai-preview').onclick = function () { trocarAba('assistente'); };
+
+      // Atalho direto Rádio Olinda 105.3 nos Favoritos
+      el('tile-quick-olinda').onclick = function () {
+        var ests = (appState.radioServidor && appState.radioServidor.estacoes) || [];
+        var idxOlinda = 1;
+        for (var i = 0; i < ests.length; i++) {
+          if (ests[i].nome.toLowerCase().indexOf('olinda') !== -1) { idxOlinda = i; break; }
+        }
+        tocarIndiceRadioDiretoNoGesto(idxOlinda);
+        apiRequest('POST', '/api/radio', { acao: 'sintonizar', alvo: 'Olinda' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      // Card Rádio & Faixas nos Favoritos (Play/Pause, Próxima Rádio, Spotify Play/Pause, Próxima Faixa)
+      el('tile-open-midia').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        trocarAba('midia');
+      };
+
+      el('fav-radio-playpause').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        alternarPlayPauseRadioNoGesto();
+      };
+
+      el('fav-radio-next').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        avancarProximaRadioNoGesto();
+      };
+
+      el('fav-spotify-playpause').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        appState.spotifyTocandoLocal = !appState.spotifyTocandoLocal;
+        var acaoSpot = appState.spotifyTocandoLocal ? 'tocar' : 'pausar';
+        apiRequest('POST', '/api/spotify', { acao: acaoSpot }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('fav-spotify-next').onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        apiRequest('POST', '/api/spotify', { acao: 'proxima' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('tile-radio-card').onclick = function () {
+        trocarAba('midia');
+      };
+
+      // Aba Dedicada TIMERS (Seletores Hora : Minuto : Segundo)
+      var hmsBtns = document.querySelectorAll('[data-hms-target]');
+      for (var b = 0; b < hmsBtns.length; b++) {
+        hmsBtns[b].onclick = function () {
+          var targetId = this.getAttribute('data-hms-target');
+          var delta = parseInt(this.getAttribute('data-hms-delta'), 10) || 0;
+          var inputEl = el(targetId);
+          var maxVal = targetId === 'hms-hours' ? 47 : 59;
+          var atual = parseInt(inputEl.value, 10) || 0;
+          var novo = atual + delta;
+          if (novo < 0) novo = maxVal;
+          if (novo > maxVal) novo = 0;
+          inputEl.value = String(novo);
+        };
+      }
+
+      el('btn-zero-hms').onclick = function () {
+        el('hms-hours').value = '0';
+        el('hms-mins').value = '0';
+        el('hms-secs').value = '0';
+        el('hms-timer-name').value = '';
+      };
+
+      el('btn-start-hms-timer').onclick = function () {
+        var h = Math.max(0, parseInt(el('hms-hours').value, 10) || 0);
+        var m = Math.max(0, parseInt(el('hms-mins').value, 10) || 0);
+        var s = Math.max(0, parseInt(el('hms-secs').value, 10) || 0);
+        var totalSeg = (h * 3600) + (m * 60) + s;
+        if (totalSeg <= 0) {
+          alert('Escolha pelo menos 1 segundo para iniciar o timer.');
+          return;
+        }
+        var nome = el('hms-timer-name').value.replace(/^\s+|\s+$/g, '') || 'Timer Cozinha';
+        apiRequest('POST', '/api/timers', { nome: nome, segundos: totalSeg }, function (err, resp) {
+          if (!err && resp && resp.estado) {
+            el('hms-timer-name').value = '';
+            aplicarEstadoServidor(resp.estado);
+          }
+        });
+      };
+
+      el('timers-full-list').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var delId = alvo.getAttribute('data-del-timer');
+        var adjId = alvo.getAttribute('data-adj-timer');
+        if (delId) {
+          apiRequest('DELETE', '/api/timers/' + encodeURIComponent(delId), null, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+        } else if (adjId) {
+          var delta = parseInt(alvo.getAttribute('data-adj-sec'), 10) || 60;
+          apiRequest('POST', '/api/timers/' + encodeURIComponent(adjId) + '/ajustar', { deltaSegundos: delta }, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+        }
+      };
+
+      // Lista de Compras & Despensa
+      el('btn-shop-add').onclick = function () {
+        var txt = el('shop-new-input').value.replace(/^\s+|\s+$/g, '');
+        if (!txt) return;
+        apiRequest('POST', '/api/lista', { acao: 'adicionar', texto: txt }, function (err, resp) {
+          if (!err && resp && resp.estado) {
+            el('shop-new-input').value = '';
+            aplicarEstadoServidor(resp.estado);
+          }
+        });
+      };
+
+      el('btn-shop-clear-done').onclick = function () {
+        apiRequest('POST', '/api/lista', { acao: 'limpar_concluidos' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('shop-list-container').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var delId = alvo.getAttribute('data-shop-del');
+        if (delId) {
+          apiRequest('POST', '/api/lista', { acao: 'remover', id: delId }, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+          return;
+        }
+        while (alvo && alvo !== el('shop-list-container') && !alvo.getAttribute('data-shop-toggle')) {
+          alvo = alvo.parentNode;
+        }
+        var togId = alvo && alvo.getAttribute ? alvo.getAttribute('data-shop-toggle') : null;
+        if (togId) {
+          apiRequest('POST', '/api/lista', { acao: 'alternar', id: togId }, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+        }
+      };
+
+      // Ditado & Comandos
+      el('btn-focus-speak').onclick = focarCampoDitado;
+
+      // Ao tocar direto na caixa de texto para falar/digitar, abaixa o volume; ao sair dela sem enviar, restaura o volume!
+      el('cmd-input').onfocus = function () {
+        definirDuckingFala(true);
+      };
+      el('cmd-input').onblur = function () {
+        setTimeout(function () {
+          if (!appState.enviandoComando && document.activeElement !== el('cmd-input')) {
+            definirDuckingFala(false);
+            el('btn-focus-speak').className = 'orb-btn';
+          }
+        }, 300);
+      };
+
+      el('btn-continuous-dictation').onclick = function () {
+        appState.ditadoContinuo = !appState.ditadoContinuo;
+        salvarLocal('skh_ditado_continuo', appState.ditadoContinuo);
+        atualizarBotaoDitadoContinuo();
+        if (appState.ditadoContinuo) focarCampoDitado();
+        else definirDuckingFala(false);
+      };
+
+      el('cmd-input').oninput = function () {
+        if (appState.autoSendTimer) clearTimeout(appState.autoSendTimer);
+        var val = el('cmd-input').value.replace(/^\s+|\s+$/g, '');
+        if (val.length < 2) return;
+        el('cmd-status').innerHTML = 'Ouvindo... enviará após breve pausa.';
+        appState.autoSendTimer = setTimeout(function () {
+          var atual = el('cmd-input').value.replace(/^\s+|\s+$/g, '');
+          if (atual.length >= 2 && atual !== appState.ultimoTextoAutoEnviado) {
+            enviarComandoNatural(atual);
+          }
+        }, 1800);
+      };
+
+      el('command-form').onsubmit = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        enviarComandoNatural();
+        return false;
+      };
+
+      // Conversas IA
+      el('btn-new-conv').onclick = function () {
+        apiRequest('POST', '/api/conversas/nova', {}, function (err, resp) {
+          if (!err && resp && resp.estado) {
+            appState.ultimaAssinaturaChat = '';
+            aplicarEstadoServidor(resp.estado);
+          }
+        });
+      };
+
+      el('conv-list-box').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        while (alvo && alvo !== el('conv-list-box') && !alvo.getAttribute('data-conv-id')) alvo = alvo.parentNode;
+        var cid = alvo && alvo.getAttribute ? alvo.getAttribute('data-conv-id') : null;
+        if (cid) {
+          apiRequest('POST', '/api/conversas/selecionar', { id: cid }, function (err, resp) {
+            if (!err && resp && resp.estado) {
+              appState.ultimaAssinaturaChat = '';
+              aplicarEstadoServidor(resp.estado);
+            }
+          });
+        }
+      };
+
+      el('ai-suggestions-strip').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var txt = alvo.getAttribute('data-sug-text');
+        if (txt) enviarComandoNatural(txt);
+      };
+
+      // Silenciar alarme e retomar rádio IMEDIATAMENTE dentro do gesto de toque (compatível 100% com Safari iOS 9.3.6!)
+      function pararAlarmeERetomarRadioNoGesto() {
+        var retomarRadio = Boolean(appState.radioPausadaPorDuckIOS && appState.radioServidor && appState.radioServidor.tocando);
+        appState.duckAlarmeAtivo = false;
+        appState.radioPausadaPorDuckIOS = false;
+        appState.duckAtivoAplicado = Boolean(appState.duckFalaIA);
+
+        el('alarm-center-modal').className = 'alarm-center-modal';
+        el('alarm-banner').className = 'alarm-banner';
+        var ind = el('ducking-indicator');
+        if (ind && !appState.duckFalaIA) ind.className = 'status-pill duck-pill';
+
+        // Dispara audio.play() sincronamente no mesmo toque do botão PARAR para o iOS 9 liberar o retorno da rádio na hora!
+        if (retomarRadio && !appState.duckFalaIA) {
+          var idx = appState.radioServidor.indiceAtual || 0;
+          tocarIndiceRadioDiretoNoGesto(idx);
+        }
+        if (!appState.duckFalaIA) {
+          enviarComandoVolumeYouTube(100);
+        }
+
+        apiRequest('POST', '/api/timers/silenciar', {}, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      }
+
+      el('btn-giant-stop').onclick = pararAlarmeERetomarRadioNoGesto;
+      el('btn-silence-all').onclick = pararAlarmeERetomarRadioNoGesto;
+
+      el('timers-strip').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var idTimer = alvo.getAttribute('data-del-timer');
+        if (idTimer) {
+          apiRequest('DELETE', '/api/timers/' + encodeURIComponent(idTimer), null, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+          return;
+        }
+        trocarAba('timers');
+      };
+
+      var quickEls = document.querySelectorAll('[data-quick-timer]');
+      for (var q = 0; q < quickEls.length; q++) {
+        quickEls[q].onclick = function () {
+          var partes = this.getAttribute('data-quick-timer').split('|');
+          apiRequest('POST', '/api/timers', { nome: partes[0], segundos: parseInt(partes[1], 10) }, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+        };
+      }
+
+      // Menu Lateral (Alternar recolhimento ou trocar de aba)
+      el('nav-tabs').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        while (
+          alvo &&
+          alvo !== el('nav-tabs') &&
+          !alvo.getAttribute('data-tab-id') &&
+          !alvo.getAttribute('data-toggle-sidebar')
+        ) {
+          alvo = alvo.parentNode;
+        }
+        if (!alvo || !alvo.getAttribute) return;
+        if (alvo.getAttribute('data-toggle-sidebar')) {
+          alternarRecolhimentoSidebar();
+          return;
+        }
+        var tabId = alvo.getAttribute('data-tab-id');
+        if (tabId) trocarAba(tabId);
+      };
+
+      // Aba Rádio & Música
+      el('btn-radio-prev').onclick = function () {
+        var ests = (appState.radioServidor && appState.radioServidor.estacoes) || [];
+        if (ests.length > 0) {
+          var prevIdx = ((appState.radioServidor.indiceAtual || 0) - 1 + ests.length) % ests.length;
+          tocarIndiceRadioDiretoNoGesto(prevIdx);
+        }
+        apiRequest('POST', '/api/radio', { acao: 'anterior' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('btn-radio-next').onclick = avancarProximaRadioNoGesto;
+      el('btn-radio-toggle').onclick = alternarPlayPauseRadioNoGesto;
+
+      el('btn-radio-stop').onclick = function () {
+        pararAudioLocal();
+        apiRequest('POST', '/api/radio', { acao: 'desligar' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('btn-restore-recife-radios').onclick = function () {
+        try { window.localStorage.removeItem('skh_radios_custom_recife'); } catch (e) {}
+        apiRequest('POST', '/api/radio', { acao: 'restaurar_padrao' }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('stations-grid').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        while (alvo && alvo !== el('stations-grid') && !alvo.getAttribute('data-station-target')) alvo = alvo.parentNode;
+        if (alvo && alvo.getAttribute) {
+          var nomeEst = alvo.getAttribute('data-station-target');
+          var idxStr = alvo.getAttribute('data-station-idx');
+          if (idxStr !== null) tocarIndiceRadioDiretoNoGesto(parseInt(idxStr, 10));
+          if (nomeEst) {
+            apiRequest('POST', '/api/radio', { acao: 'sintonizar', alvo: nomeEst }, function (err, resp) {
+              if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+            });
+          }
+        }
+      };
+
+      el('btn-add-station').onclick = function () {
+        var n = el('new-radio-name').value.replace(/^\s+|\s+$/g, '');
+        var f = el('new-radio-freq').value.replace(/^\s+|\s+$/g, '') || 'Web';
+        var u = el('new-radio-url').value.replace(/^\s+|\s+$/g, '');
+        if (!n || !u) return;
+
+        var listaAtual = (appState.radioServidor.estacoes || []).slice();
+        listaAtual.push({ nome: n, frequencia: f, url: u });
+
+        apiRequest('POST', '/api/radio', { acao: 'salvar_catalogo', estacoes: listaAtual }, function (err, resp) {
+          if (!err && resp && resp.estado) {
+            el('new-radio-name').value = '';
+            el('new-radio-freq').value = '';
+            el('new-radio-url').value = '';
+            salvarLocal('skh_radios_custom_recife', resp.estado.radio.estacoes);
+            aplicarEstadoServidor(resp.estado);
+          }
+        });
+      };
+
+      // Spotify & YouTube
+      var spotBtns = document.querySelectorAll('[data-spotify-act]');
+      for (var s = 0; s < spotBtns.length; s++) {
+        spotBtns[s].onclick = function () {
+          apiRequest('POST', '/api/spotify', { acao: this.getAttribute('data-spotify-act') }, function (err, resp) {
+            if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+          });
+        };
+      }
+
+      el('btn-yt-search').onclick = function () {
+        var termo = el('yt-direct-input').value.replace(/^\s+|\s+$/g, '');
+        if (termo) enviarComandoNatural('Buscar no YouTube ' + termo);
+      };
+
+      el('yt-results-list').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var embed = alvo.getAttribute('data-yt-embed');
+        if (embed) abrirEmbedYouTubeSobDemanda(embed);
+      };
+
+      // Barra RGB & Ajustes
+      var sliderRgb = el('rgb-hue-slider');
+      sliderRgb.oninput = function () { aplicarCorPorHue(this.value); };
+      sliderRgb.onchange = function () { aplicarCorPorHue(this.value); };
+
+      el('theme-swatches').onclick = function (e) {
+        var h = (e.target || e.srcElement).getAttribute('data-hue');
+        if (h !== null && h !== '') aplicarCorPorHue(parseInt(h, 10));
+      };
+
+      el('btn-save-ai-name').onclick = function () {
+        var novo = el('setting-ai-name').value.replace(/^\s+|\s+$/g, '');
+        if (!novo) return;
+        salvarLocal('skh_nome_ia', novo);
+        apiRequest('POST', '/api/ajustes/ia', { nomeIA: novo }, function (err, resp) {
+          if (!err && resp && resp.estado) aplicarEstadoServidor(resp.estado);
+        });
+      };
+
+      el('setting-sleep-timeout').onchange = function () {
+        appState.sleepTimeoutSeg = parseInt(this.value, 10) || 0;
+        salvarLocal('skh_sleep_seg', appState.sleepTimeoutSeg);
+      };
+
+      el('utilities-config-list').onclick = function (e) {
+        var alvo = e.target || e.srcElement;
+        var moveDir = alvo.getAttribute('data-util-move');
+        var moveIdx = alvo.getAttribute('data-util-idx');
+        var toggleIdx = alvo.getAttribute('data-util-toggle');
+
+        if (moveDir && moveIdx !== null) {
+          var idx = parseInt(moveIdx, 10);
+          var swapIdx = moveDir === 'up' ? idx - 1 : idx + 1;
+          if (swapIdx >= 0 && swapIdx < appState.utilidades.length) {
+            var temp = appState.utilidades[idx];
+            appState.utilidades[idx] = appState.utilidades[swapIdx];
+            appState.utilidades[swapIdx] = temp;
+            salvarLocal('skh_utilidades_v3', appState.utilidades);
+            renderizarMenuLateral();
+            renderizarConfigUtilidades();
+          }
+        } else if (toggleIdx !== null) {
+          var tIdx = parseInt(toggleIdx, 10);
+          if (appState.utilidades[tIdx] && appState.utilidades[tIdx].id !== 'ajustes') {
+            appState.utilidades[tIdx].visivel = !appState.utilidades[tIdx].visivel;
+            garantirAjustesVisivel();
+            salvarLocal('skh_utilidades_v3', appState.utilidades);
+            renderizarMenuLateral();
+            renderizarConfigUtilidades();
+          }
+        }
+      };
+    }
+
+    function iniciarHub() {
+      carregarPreferenciasLocais();
+      configurarEventos();
+      atualizarRelogioUI();
+      buscarClima();
+
+      var nomeLocal = lerLocal('skh_nome_ia', '');
+      if (nomeLocal) apiRequest('POST', '/api/ajustes/ia', { nomeIA: nomeLocal }, function () {});
+
+      var radiosCustomRecife = lerLocal('skh_radios_custom_recife', null);
+      if (radiosCustomRecife && radiosCustomRecife.length > 0) {
+        apiRequest('POST', '/api/radio', { acao: 'salvar_catalogo', estacoes: radiosCustomRecife }, function () {});
+      }
+
+      buscarEstadoServidor();
+
+      setInterval(atualizarRelogioUI, 1000);
+      setInterval(buscarEstadoServidor, 4000);
+      setInterval(buscarClima, 10 * 60 * 1000);
+      setInterval(deslocarCaixaModoDescanso, 25000);
+    }
+
+    iniciarHub();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "smart-kitchen-hub",
+  "version": "1.0.0",
+  "description": "Smart Kitchen Hub (Fase 1 Web ES5 p/ iPad mini iOS 9.3.6 + Backend Node.js/Express orquestrado por Google Gemini 2.5 Flash; Fase 2 pronto para ESP32)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

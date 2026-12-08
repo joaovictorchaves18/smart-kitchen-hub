@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: smart-kitchen-hub-recife
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NOME_IA
+        value: Chef Aurora
+      - key: CLIMA_LAT
+        value: "-8.0476"
+      - key: CLIMA_LON
+        value: "-34.8770"
+      - key: CLIMA_CIDADE
+        value: Recife
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: SPOTIFY_ACCESS_TOKEN
+        sync: false
