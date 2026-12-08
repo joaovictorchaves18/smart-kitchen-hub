@@ -151,12 +151,24 @@ const hubState = {
 };
 
 let geminiClient = null;
-if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim() !== '') {
+let geminiKeyAtual = (process.env.GEMINI_API_KEY || '').trim();
+
+function configurarChaveGeminiEmMemoria(novaChave) {
+  const limpa = (novaChave || '').toString().trim();
+  if (!limpa || limpa.length < 15) return false;
+  if (geminiClient && geminiKeyAtual === limpa) return true;
   try {
-    geminiClient = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY.trim() });
+    geminiClient = new GoogleGenAI({ apiKey: limpa });
+    geminiKeyAtual = limpa;
+    return true;
   } catch (err) {
     console.error('[Gemini] Erro ao instanciar GoogleGenAI:', err.message);
+    return false;
   }
+}
+
+if (geminiKeyAtual) {
+  configurarChaveGeminiEmMemoria(geminiKeyAtual);
 }
 
 // ============================================================================
@@ -742,59 +754,69 @@ async function interpretarComGemini(fraseUsuario) {
 
   const systemInstruction = [
     'Você é "' + hubState.nomeIA + '", assistente executiva de voz e chef consultora de um Smart Kitchen Hub em Recife, PE.',
-    'REGRA DE OURO: Quando o usuário pedir uma ação (tocar rádio, criar timer, parar alarme, buscar/exibir vídeo no YouTube, anotar na lista, controlar Spotify), SEMPRE preencha os campos estruturados da intenção para o sistema EXECUTAR SOZINHO NA HORA (nunca diga apenas como fazer).',
-    'Exemplos obrigatórios:',
-    '- "bota um timer de 5 min pro café" -> intencao="CRIAR_TIMERS", timersParaCriar=[{nome:"Café", duracaoSegundos:300}]',
-    '- "toca rádio olinda" / "liga a rádio" / "põe na 94.3" -> intencao="RADIO", radioComando={acao:"sintonizar", alvo:"Olinda"} (ou alvo="" se pediu apenas ligar rádio)',
-    '- "mostra um vídeo de bolo de rolo" / "põe no youtube como cortar cebola" -> intencao="YOUTUBE", youtubeBusca={termoBusca:"receita bolo de rolo pernambucano", dicaPraticaIA:"..."}',
-    '- "anota leite e ovos na lista" -> intencao="LISTA_COMPRAS", listaComprasComando={acao:"adicionar", itens:["Leite","Ovos"]}',
+    'Responda SEMPRE com um objeto JSON válido (sem markdown ```json) exatamente neste formato:',
+    '{',
+    '  "intencao": "CRIAR_TIMERS" | "PARAR_TIMERS" | "RADIO" | "SPOTIFY" | "YOUTUBE" | "LISTA_COMPRAS" | "RESPOSTA_DIRETA",',
+    '  "respostaFala": "Texto claro, amigável e bem organizado em tópicos curtos fáceis de ler na bancada da cozinha",',
+    '  "sugestoesContinuacao": ["Sugestão curta 1", "Sugestão curta 2"],',
+    '  "timersParaCriar": [{"nome": "Forno", "duracaoSegundos": 1800}],',
+    '  "timerAlvo": {"modo": "silenciar", "nomeOuTodos": "todos"},',
+    '  "radioComando": {"acao": "sintonizar", "alvo": "Olinda"},',
+    '  "spotifyComando": {"acao": "tocar"},',
+    '  "youtubeBusca": {"termoBusca": "receita pudim", "dicaPraticaIA": "Dica rápida..."},',
+    '  "listaComprasComando": {"acao": "adicionar", "itens": ["Leite condensado", "Ovos"]}',
+    '}',
+    'Inclua apenas os campos relevantes para a intenção escolhida (intencao e respostaFala são obrigatórios).',
+    'Se o usuário pedir uma RECEITA (ex: pudim, lasanha, bolo, molho), use intencao="RESPOSTA_DIRETA" e escreva em respostaFala os Ingredientes com medidas exatas e o Modo de Preparo passo a passo completo, assinado por ' + hubState.nomeIA + '!',
     '',
     'Estado atual do Hub:',
     '- Timers rodando: ' + resumoTimers,
-    '- Rádio atual: ' + statusRadio,
-    '- Estações do catálogo: ' + resumoRadios,
+    '- Rádio atual: ' + statusRadio + ' | Catálogo: ' + resumoRadios,
     '- Lista de Compras: ' + resumoCompras,
     '',
     'Histórico recente da conversa:',
     historicoTexto
   ].join('\n');
 
-  // Chamada enxuta a 1 modelo por vez com thinkingBudget:0 (preserva 100% da cota RPM da chave Gemini!) + failover rápido se 503/429
-  const filaModelos = [
-    process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
-    'gemini-4-hydrogen',
-    'gemini-flash-latest'
+  // Usa responseMimeType: 'application/json' SEM responseSchema pesado (evita erro 503/timeout do constrained decoding em receitas longas!)
+  const tentativas = [
+    { mod: process.env.GEMINI_MODEL || 'gemini-3-flash-preview', delayMs: 0, timeoutMs: 9000 },
+    { mod: 'gemini-3-flash-preview', delayMs: 500, timeoutMs: 9000 },
+    { mod: 'gemini-2.5-pro', delayMs: 200, timeoutMs: 11000 },
+    { mod: 'gemini-3.5-flash', delayMs: 200, timeoutMs: 12000 }
   ];
   let ultimoErro = null;
 
-  for (let i = 0; i < filaModelos.length; i++) {
-    const mod = filaModelos[i];
-    if (i > 0 && mod === filaModelos[0]) continue;
+  for (let i = 0; i < tentativas.length; i++) {
+    const item = tentativas[i];
+    if (item.delayMs > 0) {
+      await new Promise(function (r) { setTimeout(r, item.delayMs); });
+    }
     try {
       const cfg = {
         systemInstruction: systemInstruction,
         responseMimeType: 'application/json',
-        responseSchema: geminiResponseSchema,
-        temperature: 0.25
+        temperature: 0.35
       };
-      if (mod.indexOf('gemini-3') === 0 || mod.indexOf('gemini-flash') === 0) {
+      if (item.mod.indexOf('gemini-3') === 0 || item.mod.indexOf('gemini-flash') === 0) {
         cfg.thinkingConfig = { thinkingBudget: 0 };
       }
 
       const res = await Promise.race([
         geminiClient.models.generateContent({
-          model: mod,
+          model: item.mod,
           contents: fraseUsuario,
           config: cfg
         }),
         new Promise(function (_, reject) {
-          setTimeout(function () { reject(new Error('TIMEOUT_CURTO')); }, 7000);
+          setTimeout(function () { reject(new Error('TIMEOUT_CURTO')); }, item.timeoutMs);
         })
       ]);
 
       if (res && res.text) {
-        hubState.modeloGeminiAtivo = mod;
-        return JSON.parse(res.text);
+        hubState.modeloGeminiAtivo = item.mod;
+        const limpo = res.text.trim().replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        return JSON.parse(limpo);
       }
     } catch (err) {
       ultimoErro = err;
@@ -896,10 +918,68 @@ function interpretarComFallback(fraseUsuario) {
     return { intencao: 'SPOTIFY', spotifyComando: { acao: acao }, respostaFala: 'Comando Spotify enviado.' };
   }
 
+  // Base Culinária Local de Contingência (caso sem GEMINI_API_KEY no Render ou queda de internet)
+  if (/\bpudim\b/.test(norm)) {
+    return {
+      intencao: 'RESPOSTA_DIRETA',
+      respostaFala:
+        hubState.nomeIA + ' — Receita Clássica de Pudim de Leite Condensado (Sem Furinhos):\n\n' +
+        'Ingredientes:\n' +
+        '• Calda: 1 xícara (chá) de açúcar (180g) + 1/2 xícara de água quente (120ml)\n' +
+        '• Pudim: 1 lata de leite condensado (395g), a mesma medida de leite integral e 3 ovos inteiros\n\n' +
+        'Modo de Preparo:\n' +
+        '1. Calda: derreta o açúcar em fogo baixo até dourar, junte a água quente com cuidado, mexa até dissolver e forre a forma.\n' +
+        '2. Bata no liquidificador os ovos, o leite condensado e o leite por 1 minuto (passe na peneira e deixe descansar 5 min para tirar a espuma).\n' +
+        '3. Despeje na forma, cubra com papel-alumínio e asse em banho-maria a 180°C por 1h15. Leve à geladeira por 4h antes de desenformar!',
+      sugestoesContinuacao: ['Timer de 1 hora e 15 minutos para o pudim', 'Anota leite condensado e ovos na lista', 'Vídeo no YouTube de pudim lisinho']
+    };
+  }
+
+  if (/\b(bolo de rolo)\b/.test(norm)) {
+    return {
+      intencao: 'RESPOSTA_DIRETA',
+      respostaFala:
+        hubState.nomeIA + ' — Bolo de Rolo Pernambucano:\n\n' +
+        '• Massa: 200g de manteiga, 200g de açúcar, 5 ovos (claras em neve) e 200g de farinha de trigo.\n' +
+        '• Recheio: 300g de goiabada derretida com 1/3 xícara de água.\n' +
+        '1. Bata manteiga e açúcar até ficar cremoso, junte as gemas, a farinha e por último envolva as claras em neve.\n' +
+        '2. Espalhe camadas bem finas em assadeira untada e asse a 200°C por apenas 4 a 5 minutos cada folha!\n' +
+        '3. Passe a goiabada ainda quente e enrole com ajuda de um pano polvilhado com açúcar.',
+      sugestoesContinuacao: ['Timer de 5 minutos para folha do bolo de rolo', 'Vídeo no YouTube de bolo de rolo']
+    };
+  }
+
+  if (/\b(cuscuz)\b/.test(norm)) {
+    return {
+      intencao: 'RESPOSTA_DIRETA',
+      respostaFala:
+        hubState.nomeIA + ' — Cuscuz Nordestino Fofinho:\n\n' +
+        '• 1 xícara de flocão de milho + 1/2 xícara de água + 1/2 colher (chá) de sal.\n' +
+        '1. Misture o flocão, o sal e a água e deixe hidratar por 10 minutos.\n' +
+        '2. Coloque na cuscuzeira sem apertar! Cozinhe em fogo médio por 8 a 10 minutos após ferver.',
+      sugestoesContinuacao: ['Timer de 10 minutos para hidratar cuscuz', 'Timer de 8 minutos para cozinhar cuscuz']
+    };
+  }
+
+  if (/\b(xicara|colher|gramas|ml|conversao|converter|medida)\b/.test(norm)) {
+    return {
+      intencao: 'RESPOSTA_DIRETA',
+      respostaFala:
+        hubState.nomeIA + ' — Medidas Culinárias:\n' +
+        '• 1 xícara (chá) = 240 ml | 1 colher (sopa) = 15 ml\n' +
+        '• 1 xícara de farinha ≈ 120 g | açúcar ≈ 180 g | arroz ≈ 200 g | manteiga ≈ 200 g',
+      sugestoesContinuacao: ['Substituto de creme de leite', 'Timer de 10 minutos']
+    };
+  }
+
+  const avisoSemChave = !geminiClient
+    ? '\n\n⚠️ Atenção: sua Chave da API Gemini ainda não está configurada neste servidor da nuvem! Abra a aba "Ajustes" aqui no app e cole sua GEMINI_API_KEY para ativar receitas ilimitadas com Inteligência Artificial.'
+    : '';
+
   return {
     intencao: 'RESPOSTA_DIRETA',
-    respostaFala: 'Olá! Aqui é ' + hubState.nomeIA + '. Peça timers, Nova Brasil Recife (94.3), Rádio Olinda (105.3), Lista de Compras ou receitas!',
-    sugestoesContinuacao: ['Coloca na Nova Brasil Recife', 'Toca Rádio Olinda 105.3', 'Timer de 10 minutos']
+    respostaFala: 'Olá! Aqui é ' + hubState.nomeIA + '. Peça timers, Nova Brasil Recife (94.3), Rádio Olinda (105.3), vídeos no YouTube, Lista de Compras ou receitas!' + avisoSemChave,
+    sugestoesContinuacao: ['Coloca na Nova Brasil Recife', 'Toca Rádio Olinda 105.3', 'Receita de pudim de leite condensado']
   };
 }
 
@@ -1125,8 +1205,12 @@ function traduzirWeatherCode(code) {
 app.post('/api/comando', async function (req, res) {
   const texto = (req.body && (req.body.texto || req.body.comando || '')).toString().trim();
   const nomePersonalizado = req.body && req.body.nomeIA ? String(req.body.nomeIA).trim() : '';
+  const chaveVindaDoCliente = req.body && req.body.geminiApiKey ? String(req.body.geminiApiKey).trim() : '';
 
   if (nomePersonalizado) hubState.nomeIA = nomePersonalizado.slice(0, 40);
+  if (chaveVindaDoCliente && !geminiClient) {
+    configurarChaveGeminiEmMemoria(chaveVindaDoCliente);
+  }
   if (!texto) return res.status(400).json({ ok: false, erro: 'Informe o comando.' });
 
   // Fast-Path Instantâneo (< 15ms) para comandos operacionais diretos e claros (Rádio, Timer explícito, Parar Alarme, Spotify):
@@ -1295,8 +1379,10 @@ app.post('/api/spotify', async function (req, res) {
 
 app.post('/api/ajustes/ia', function (req, res) {
   const novoNome = req.body && req.body.nomeIA ? String(req.body.nomeIA).trim() : '';
+  const novaKey = req.body && req.body.geminiApiKey ? String(req.body.geminiApiKey).trim() : '';
   if (novoNome) hubState.nomeIA = novoNome.slice(0, 40);
-  res.json({ ok: true, nomeIA: hubState.nomeIA, estado: obterSnapshotEstado() });
+  if (novaKey) configurarChaveGeminiEmMemoria(novaKey);
+  res.json({ ok: true, nomeIA: hubState.nomeIA, geminiAtivo: Boolean(geminiClient), estado: obterSnapshotEstado() });
 });
 
 // FASE 2 — ESP32

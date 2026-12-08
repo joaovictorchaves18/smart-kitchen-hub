@@ -1428,6 +1428,20 @@
           </div>
 
           <div class="form-group">
+            <label class="form-label" for="setting-gemini-key">
+              Chave da API Google Gemini (para Nuvem / Render):
+              <span class="badge" id="setting-gemini-status" style="margin-left:6px;">Verificando...</span>
+            </label>
+            <div class="ctrl-row">
+              <input type="password" id="setting-gemini-key" class="field-input" placeholder="Cole aqui sua GEMINI_API_KEY..." style="width:280px;">
+              <button type="button" class="ctrl-btn primary" id="btn-save-gemini-key">Ativar IA Gemini</button>
+            </div>
+            <div style="font-size:11px;color:#8fa3bf;">
+              Salva neste aparelho e reenvia automaticamente caso o servidor gratuito da nuvem reinicie!
+            </div>
+          </div>
+
+          <div class="form-group">
             <label class="form-label" for="setting-sleep-timeout">Modo Descanso Escuro (Inatividade):</label>
             <select id="setting-sleep-timeout" class="field-input" style="width:240px;">
               <option value="0">Desativado</option>
@@ -2470,15 +2484,32 @@
       if (document.activeElement !== el('setting-ai-name')) el('setting-ai-name').value = nomeIA;
 
       var badgeIA = el('ai-engine-badge');
+      var badgeSetKey = el('setting-gemini-status');
       if (est.geminiAtivo) {
         var mod = est.modeloGeminiAtivo || 'Gemini';
         badgeIA.className = 'badge ok';
         badgeIA.innerHTML = escaparHtml(mod + ' + Memória');
-        el('tile-ai-status').innerHTML = escaparHtml(mod + ' • Memória Ativa');
+        el('tile-ai-status').innerHTML = escaparHtml(mod + ' • Conectado');
+        if (badgeSetKey) {
+          badgeSetKey.className = 'badge ok';
+          badgeSetKey.innerHTML = 'IA Gemini Ativa!';
+        }
       } else {
         badgeIA.className = 'badge';
-        badgeIA.innerHTML = 'Fallback Local';
-        el('tile-ai-status').innerHTML = 'Modo Local';
+        badgeIA.innerHTML = 'Sem Chave Gemini (Modo Local)';
+        el('tile-ai-status').innerHTML = 'Falta Chave Gemini nos Ajustes';
+        if (badgeSetKey) {
+          badgeSetKey.className = 'badge';
+          badgeSetKey.innerHTML = 'Sem Chave (Modo Local)';
+        }
+        // Se o servidor na nuvem acordou sem chave mas este iPad já tem a chave salva no localStorage, reativa sozinho!
+        var keyGuardada = lerLocal('skh_gemini_key', '');
+        if (keyGuardada && !appState.reenviandoKeyAuto) {
+          appState.reenviandoKeyAuto = true;
+          apiRequest('POST', '/api/ajustes/ia', { geminiApiKey: keyGuardada }, function () {
+            appState.reenviandoKeyAuto = false;
+          });
+        }
       }
 
       if (est.ultimaRespostaIA) {
@@ -2554,8 +2585,10 @@
       el('btn-focus-speak').className = 'orb-btn';
 
       var nomeSalvo = lerLocal('skh_nome_ia', '');
+      var keySalva = lerLocal('skh_gemini_key', '');
       var payload = { texto: texto };
       if (nomeSalvo) payload.nomeIA = nomeSalvo;
+      if (keySalva) payload.geminiApiKey = keySalva;
 
       apiRequest('POST', '/api/comando', payload, function (err, resp) {
         appState.enviandoComando = false;
@@ -3069,6 +3102,22 @@
         });
       };
 
+      el('btn-save-gemini-key').onclick = function () {
+        var k = el('setting-gemini-key').value.replace(/^\s+|\s+$/g, '');
+        if (!k || k.length < 15) {
+          alert('Cole uma GEMINI_API_KEY válida.');
+          return;
+        }
+        salvarLocal('skh_gemini_key', k);
+        apiRequest('POST', '/api/ajustes/ia', { geminiApiKey: k }, function (err, resp) {
+          if (!err && resp && resp.estado) {
+            el('setting-gemini-key').value = '';
+            aplicarEstadoServidor(resp.estado);
+            alert('Chave Gemini ativada com sucesso! Agora pode pedir qualquer receita!');
+          }
+        });
+      };
+
       el('setting-sleep-timeout').onchange = function () {
         appState.sleepTimeoutSeg = parseInt(this.value, 10) || 0;
         salvarLocal('skh_sleep_seg', appState.sleepTimeoutSeg);
@@ -3111,7 +3160,10 @@
       buscarClima();
 
       var nomeLocal = lerLocal('skh_nome_ia', '');
-      if (nomeLocal) apiRequest('POST', '/api/ajustes/ia', { nomeIA: nomeLocal }, function () {});
+      var keyLocal = lerLocal('skh_gemini_key', '');
+      if (nomeLocal || keyLocal) {
+        apiRequest('POST', '/api/ajustes/ia', { nomeIA: nomeLocal, geminiApiKey: keyLocal }, function () {});
+      }
 
       var radiosCustomRecife = lerLocal('skh_radios_custom_recife', null);
       if (radiosCustomRecife && radiosCustomRecife.length > 0) {
