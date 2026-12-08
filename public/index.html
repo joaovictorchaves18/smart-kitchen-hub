@@ -1595,7 +1595,7 @@
       var finalUrl = metodo === 'GET' ? (url + sep + '_t=' + new Date().getTime()) : url;
 
       xhr.open(metodo, finalUrl, true);
-      xhr.timeout = 25000;
+      xhr.timeout = 55000; // Suporta cold-start completo de servidores gratuitos na nuvem (Render)
       if (corpoObj) xhr.setRequestHeader('Content-Type', 'application/json;charset=UTF-8');
 
       xhr.onreadystatechange = function () {
@@ -2076,23 +2076,46 @@
       verificarInatividadeModoDescanso();
     }
 
-    function buscarClima() {
-      apiRequest('GET', '/api/clima', null, function (err, dados) {
-        if (err || !dados) return;
-        var cid = dados.cidade || 'Recife';
-        var numTemp = dados.temperatura !== undefined ? dados.temperatura : '--';
-        var descTxt = dados.descricao || 'Tempo bom';
-        var extra = '';
-        if (dados.sensacao !== undefined) extra += 'Sensação ' + dados.sensacao + '°';
-        if (dados.umidade !== undefined) extra += (extra ? ' • ' : '') + 'Umid. ' + dados.umidade + '%';
+    function aplicarClimaNaTela(dados) {
+      if (!dados || dados.temperatura === undefined || dados.temperatura === '--') return;
+      salvarLocal('skh_ultimo_clima_recife', dados);
+      var cid = dados.cidade || 'Recife';
+      var numTemp = dados.temperatura;
+      var descTxt = dados.descricao || 'Tempo bom';
+      var extra = '';
+      if (dados.sensacao !== undefined) extra += 'Sensação ' + dados.sensacao + '°';
+      if (dados.umidade !== undefined) extra += (extra ? ' • ' : '') + 'Umid. ' + dados.umidade + '%';
 
-        el('weather-temp').innerHTML = escaparHtml(numTemp + '°C');
-        el('weather-desc').innerHTML = escaparHtml(cid + ' • ' + descTxt);
-        el('tile-weather-city').innerHTML = escaparHtml(cid + ', PE');
-        el('tile-weather-temp').innerHTML = escaparHtml(numTemp + '°');
-        el('tile-weather-desc').innerHTML = escaparHtml(descTxt);
-        el('tile-weather-extra').innerHTML = escaparHtml(extra || 'Atualizar');
-        el('sleep-weather').innerHTML = escaparHtml(cid + ' • ' + numTemp + '°C (' + descTxt + ')');
+      el('weather-temp').innerHTML = escaparHtml(numTemp + '°C');
+      el('weather-desc').innerHTML = escaparHtml(cid + ' • ' + descTxt);
+      el('tile-weather-city').innerHTML = escaparHtml(cid + ', PE');
+      el('tile-weather-temp').innerHTML = escaparHtml(numTemp + '°');
+      el('tile-weather-desc').innerHTML = escaparHtml(descTxt);
+      el('tile-weather-extra').innerHTML = escaparHtml(extra || 'Atualizar');
+      el('sleep-weather').innerHTML = escaparHtml(cid + ' • ' + numTemp + '°C (' + descTxt + ')');
+    }
+
+    function buscarClima(forcar) {
+      // Exibe imediatamente o último clima salvo caso ainda esteja carregando
+      var cacheLocal = lerLocal('skh_ultimo_clima_recife', null);
+      if (cacheLocal && el('weather-temp').innerHTML.indexOf('--') !== -1) {
+        aplicarClimaNaTela(cacheLocal);
+      }
+
+      var urlClima = forcar ? '/api/clima?forcar=1' : '/api/clima';
+      apiRequest('GET', urlClima, null, function (err, dados) {
+        if (err || !dados || dados.temperatura === '--') {
+          // Se falhou (ex: servidor Render acordando), tenta novamente em 8 segundos automaticamente!
+          if (!appState.retryClimaAgendado) {
+            appState.retryClimaAgendado = true;
+            setTimeout(function () {
+              appState.retryClimaAgendado = false;
+              buscarClima(false);
+            }, 8000);
+          }
+          return;
+        }
+        aplicarClimaNaTela(dados);
       });
     }
 
@@ -2518,6 +2541,10 @@
         el('tile-ai-snippet').innerHTML = escaparHtml(resumo);
       }
 
+      if (est.clima && est.clima.ok) {
+        aplicarClimaNaTela(est.clima);
+      }
+
       renderizarConversasIA(est);
       renderizarListaCompras(est.listaCompras || []);
 
@@ -2702,8 +2729,8 @@
 
       // Navegação pelos cards dos Favoritos
       el('pill-go-home').onclick = function () { trocarAba('painel'); };
-      el('weather-box').onclick = function () { buscarClima(); };
-      el('tile-weather-card').onclick = function () { buscarClima(); };
+      el('weather-box').onclick = function () { buscarClima(true); };
+      el('tile-weather-card').onclick = function () { buscarClima(true); };
       el('tile-clock-card').onclick = function () { trocarAba('timers'); };
       el('tile-go-timers').onclick = function () { trocarAba('timers'); };
       el('tile-go-lista').onclick = function () { trocarAba('lista'); };

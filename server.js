@@ -1119,6 +1119,7 @@ function obterSnapshotEstado() {
     conversaAtiva: convAtiva,
     conversas: listaConversasResumo,
     sugestoesIA: hubState.ultimasSugestoes || [],
+    clima: hubState.climaCache.dados || null,
     ultimoComando: hubState.ultimoComando,
     ultimaRespostaIA: hubState.ultimaRespostaIA,
     origemUltimaDecisao: hubState.origemUltimaDecisao,
@@ -1146,33 +1147,47 @@ app.get('/api/estado', function (req, res) {
   res.json(obterSnapshotEstado());
 });
 
-// Clima de Recife detalhado (Temperatura, Sensação Térmica e Umidade via Open-Meteo)
-app.get('/api/clima', async function (req, res) {
-  const lat = req.query.lat || process.env.CLIMA_LAT || '-8.0476';
-  const lon = req.query.lon || process.env.CLIMA_LON || '-34.8770';
-  const cidade = req.query.cidade || process.env.CLIMA_CIDADE || 'Recife';
-  const agora = Date.now();
+// Clima de Recife com Redundância Dupla (Open-Meteo + Fallback MET Norway anti-bloqueio 429 em nuvem Render!)
+function traduzirSimboloMetNorway(sym) {
+  const s = String(sym || '').toLowerCase();
+  if (s.indexOf('thunder') !== -1) return 'Tempestade';
+  if (s.indexOf('heavyrain') !== -1) return 'Chuva forte';
+  if (s.indexOf('lightrain') !== -1 || s.indexOf('drizzle') !== -1) return 'Chuva fraca';
+  if (s.indexOf('rain') !== -1 || s.indexOf('sleet') !== -1) return 'Pancadas de chuva';
+  if (s.indexOf('fog') !== -1) return 'Neblina';
+  if (s.indexOf('cloudy') !== -1 && s.indexOf('partly') === -1) return 'Nublado';
+  if (s.indexOf('partlycloudy') !== -1 || s.indexOf('fair') !== -1) return 'Sol com nuvens';
+  if (s.indexOf('clearsky') !== -1) return 'Sol aberto';
+  return 'Tempo bom';
+}
 
-  if (hubState.climaCache.dados && agora - hubState.climaCache.atualizadoEmMs < 10 * 60 * 1000 && !req.query.forcar) {
-    return res.json(hubState.climaCache.dados);
+async function buscarClimaComRedundancia(lat, lon, cidade, forcar) {
+  const agora = Date.now();
+  if (hubState.climaCache.dados && hubState.climaCache.dados.ok && agora - hubState.climaCache.atualizadoEmMs < 10 * 60 * 1000 && !forcar) {
+    return hubState.climaCache.dados;
   }
 
+  // Tentativa 1: Open-Meteo
   try {
-    const url =
+    const ctrl1 = new AbortController();
+    const t1 = setTimeout(function () { try { ctrl1.abort(); } catch (_) {} }, 5500);
+    const url1 =
       'https://api.open-meteo.com/v1/forecast?latitude=' +
       encodeURIComponent(lat) +
       '&longitude=' +
       encodeURIComponent(lon) +
       '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=America%2FRecife';
 
-    const resp = await fetch(url);
-    const data = await resp.json();
-    if (!resp.ok || !data.current) throw new Error('Resposta inválida Open-Meteo');
+    const resp1 = await fetch(url1, { signal: ctrl1.signal });
+    clearTimeout(t1);
+    const data1 = await resp1.json();
+    if (!resp1.ok || !data1.current) throw new Error('Open-Meteo HTTP ' + resp1.status);
 
-    const cur = data.current;
+    const cur = data1.current;
     const codigo = Number(cur.weather_code);
-    const payload = {
+    const payload1 = {
       ok: true,
+      fonte: 'open-meteo',
       cidade: cidade,
       temperatura: Math.round(cur.temperature_2m),
       sensacao: Math.round(cur.apparent_temperature),
@@ -1182,13 +1197,91 @@ app.get('/api/clima', async function (req, res) {
       descricao: traduzirWeatherCode(codigo),
       atualizadoEmMs: agora
     };
-
-    hubState.climaCache = { dados: payload, atualizadoEmMs: agora };
-    res.json(payload);
-  } catch (err) {
-    if (hubState.climaCache.dados) return res.json(hubState.climaCache.dados);
-    res.json({ ok: false, cidade: cidade, temperatura: '--', descricao: 'Recife', erro: err.message });
+    hubState.climaCache = { dados: payload1, atualizadoEmMs: agora };
+    return payload1;
+  } catch (err1) {
+    console.warn('[Clima] Open-Meteo indisponível (' + err1.message + '), acionando MET Norway...');
   }
+
+  // Tentativa 2: MET Norway (Instituto Meteorológico Oficial — nunca bloqueia IPs de nuvem Render!)
+  try {
+    const ctrl2 = new AbortController();
+    const t2 = setTimeout(function () { try { ctrl2.abort(); } catch (_) {} }, 6500);
+    const url2 =
+      'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' +
+      encodeURIComponent(Number(lat).toFixed(4)) +
+      '&lon=' +
+      encodeURIComponent(Number(lon).toFixed(4));
+
+    const resp2 = await fetch(url2, {
+      signal: ctrl2.signal,
+      headers: {
+        'User-Agent': 'SmartKitchenHubRecife/1.0 (https://github.com/joaovictorchaves18/smart-kitchen-hub)'
+      }
+    });
+    clearTimeout(t2);
+    const data2 = await resp2.json();
+    const serie = data2 && data2.properties && data2.properties.timeseries && data2.properties.timeseries[0];
+    if (!resp2.ok || !serie || !serie.data || !serie.data.instant) {
+      throw new Error('MET Norway inválido');
+    }
+
+    const det = serie.data.instant.details;
+    const sym =
+      (serie.data.next_1_hours && serie.data.next_1_hours.summary && serie.data.next_1_hours.summary.symbol_code) ||
+      (serie.data.next_6_hours && serie.data.next_6_hours.summary && serie.data.next_6_hours.summary.symbol_code) ||
+      'fair_day';
+
+    const tempC = Math.round(det.air_temperature);
+    const umid = Math.round(det.relative_humidity || 72);
+    // Estimativa rápida de sensação térmica tropical úmida (Recife)
+    const sensC = tempC >= 26 && umid >= 65 ? tempC + Math.round((umid - 55) / 8) : tempC;
+
+    const payload2 = {
+      ok: true,
+      fonte: 'met-norway',
+      cidade: cidade,
+      temperatura: tempC,
+      sensacao: sensC,
+      umidade: umid,
+      ventoKmh: Math.round((det.wind_speed || 0) * 3.6),
+      codigo: 1,
+      descricao: traduzirSimboloMetNorway(sym),
+      atualizadoEmMs: agora
+    };
+    hubState.climaCache = { dados: payload2, atualizadoEmMs: agora };
+    return payload2;
+  } catch (err2) {
+    console.warn('[Clima] MET Norway falhou:', err2.message);
+  }
+
+  if (hubState.climaCache.dados) return hubState.climaCache.dados;
+  return { ok: false, cidade: cidade, temperatura: '--', descricao: 'Atualizando...' };
+}
+
+// Pré-aquece o cache de clima no servidor e renova a cada 10 minutos em background
+buscarClimaComRedundancia(
+  process.env.CLIMA_LAT || '-8.0476',
+  process.env.CLIMA_LON || '-34.8770',
+  process.env.CLIMA_CIDADE || 'Recife',
+  false
+).catch(function () {});
+
+setInterval(function () {
+  buscarClimaComRedundancia(
+    process.env.CLIMA_LAT || '-8.0476',
+    process.env.CLIMA_LON || '-34.8770',
+    process.env.CLIMA_CIDADE || 'Recife',
+    true
+  ).catch(function () {});
+}, 10 * 60 * 1000);
+
+app.get('/api/clima', async function (req, res) {
+  const lat = req.query.lat || process.env.CLIMA_LAT || '-8.0476';
+  const lon = req.query.lon || process.env.CLIMA_LON || '-34.8770';
+  const cidade = req.query.cidade || process.env.CLIMA_CIDADE || 'Recife';
+  const payload = await buscarClimaComRedundancia(lat, lon, cidade, Boolean(req.query.forcar));
+  res.json(payload);
 });
 
 function traduzirWeatherCode(code) {
